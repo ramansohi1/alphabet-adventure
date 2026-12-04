@@ -26,12 +26,19 @@ function drawPencilDirections(index=pencilShownTip){
  const group=$('pencil-directions');group.replaceChildren();
  if(guideMode!=='pencil'||saved.pencilDirections===false||finished)return;
  const info=pencilDirectionInfo(index);if(!info)return;
+ // Draw the actual route, not a straight shortcut between the two numbers.
+ // Presentation only: these dots never become recognition checkpoints.
+ if(info.length>=8){
+  const count=Math.max(2,Math.ceil(info.length/2));
+  const route=Array.from({length:count+1},(_,i)=>paths[index].getPointAtLength(info.length*i/count));
+  svg('path',{d:route.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' '),class:'pencil-route-dots',fill:'none',stroke:'#8051b2','stroke-width':3,'stroke-linecap':'round','stroke-dasharray':'1 10'},group);
+ }
  const markers=info.length<8?[info.start]:[info.start,info.loop?info.around:info.end];
  markers.forEach((p,i)=>{
   svg('circle',{cx:p.x,cy:p.y,r:15,fill:i?'#f3c863':'#8051b2',stroke:'#fff','stroke-width':3},group);
   const t=svg('text',{x:p.x,y:p.y+6,'text-anchor':'middle',fill:i?'#3d294e':'#fff','font-size':19,'font-weight':700},group);t.textContent=i+1;
  });
- if(info.length>40){const a=paths[index].getPointAtLength(info.length*.35),b=paths[index].getPointAtLength(info.length*.35+6),angle=Math.atan2(b.y-a.y,b.x-a.x);
+ if(info.length>40)for(const fraction of (info.length>250?[.25,.55,.8]:[.5])){const a=paths[index].getPointAtLength(info.length*fraction),b=paths[index].getPointAtLength(info.length*fraction+6),angle=Math.atan2(b.y-a.y,b.x-a.x);
   svg('path',{d:`M${a.x-12*Math.cos(angle-.65)} ${a.y-12*Math.sin(angle-.65)} L${a.x} ${a.y} L${a.x-12*Math.cos(angle+.65)} ${a.y-12*Math.sin(angle+.65)}`,fill:'none',stroke:'#8051b2','stroke-width':4,'stroke-linecap':'round'},group);
  }
 }
