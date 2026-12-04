@@ -135,3 +135,11 @@ dialog{touch-action:pan-y}input,textarea{touch-action:manipulation;-webkit-user-
 .pencil-repair-key{font-size:12px;padding:3px 12px}
 
 .practice-banner{display:flex;align-items:center;justify-content:space-between;padding:4px 12px;background:#e8f4dd;color:#38552c;font-weight:bold;flex-shrink:0;font-size:13px}.practice-banner[hidden]{display:none}.practice-banner button{min-height:32px;font-size:12px}.attempt-card{border-top:1px solid #ded3ea;padding:8px 0}.attempt-card h4{margin:6px 0}.attempt-table{width:100%;border-collapse:collapse;font-size:12px}.attempt-table th,.attempt-table td{text-align:left;padding:6px 3px;border-bottom:1px solid #eee}.attempt-table th{color:#59387b}#target-practice{background:#e8f4dd;border-radius:12px}
+
+/* Readable routes in every letter; decorative feedback never captures touch. */
+body:not(.pencil-guide) .centerline{stroke:#9273b0;stroke-width:3;stroke-dasharray:1 11;stroke-linecap:round;pointer-events:none}
+body:not(.pencil-guide) .track.active-track + .centerline{stroke:#654194;stroke-width:4}
+.pencil-route-dots{pointer-events:none}
+.alphabet button.active .letter-picture{animation:letter-hello .65s ease-out}
+@keyframes letter-hello{0%,100%{transform:rotate(0) scale(1)}35%{transform:rotate(-12deg) scale(1.18)}70%{transform:rotate(8deg) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.alphabet button.active .letter-picture{animation:none}}
