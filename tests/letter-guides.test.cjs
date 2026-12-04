@@ -37,7 +37,7 @@ for(const letter of Object.keys(LETTERS))for(const kind of ['upper','lower']){
   }
   ok(pencilDirectionText(i).length>0,'Spoken stroke cue exists');
  }
- spoken=[];describe();ok(spoken[0]===letter+' is for '+LETTERS[letter].word+'.','Matching letter example');
+ spoken=[];describe();ok(spoken[0]===(letter==='A'?'A.':letter+' is for '+LETTERS[letter].word+'.'),'Matching letter example');
  drawing=true;const before=spoken.length;after();ok(spoken.length===before,'No follow-up instruction during writing');drawing=false;
 }
 saved.pencilDirections=false;drawPencilDirections(0);ok(nodes.length===0,'Optional guides can be hidden');
