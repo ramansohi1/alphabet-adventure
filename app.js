@@ -50,10 +50,17 @@ function say(text, after, failed){
  return speakAttempt();
 }
 function describe(introduction=""){
- say(introduction+spokenLetter(current)+' is for '+LETTERS[current].word+'.',()=>{
+ const guide=()=>{
   if(drawing||finished||demoRunning)return;
   say(guideMode==='pencil'&&saved.pencilDirections!==false?pencilDirectionText():'Start at the glowing dot.');
- });
+ };
+ // Isolate A from the sentence so voices pronounce the letter, not the article.
+ if(current==='A'){
+  say(introduction+'A.',()=>{
+   if(drawing||finished||demoRunning)return;
+   say('is for '+LETTERS[current].word+'.',guide);
+  });
+ }else say(introduction+spokenLetter(current)+' is for '+LETTERS[current].word+'.',guide);
 }
 
 let alphabetPage=0;
