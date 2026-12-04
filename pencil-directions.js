@@ -31,7 +31,7 @@ function drawPencilDirections(index=pencilShownTip){
  if(info.length>=8){
   const count=Math.max(2,Math.ceil(info.length/2));
   const route=Array.from({length:count+1},(_,i)=>paths[index].getPointAtLength(info.length*i/count));
-  svg('path',{d:route.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' '),class:'pencil-route-dots',fill:'none',stroke:'#8051b2','stroke-width':3,'stroke-linecap':'round','stroke-dasharray':'1 10'},group);
+  svg('path',{d:route.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' '),class:'pencil-route-dots',fill:'none',stroke:'#8051b2','stroke-width':5,'stroke-linecap':'round','stroke-dasharray':'1 11'},group);
  }
  const markers=info.length<8?[info.start]:[info.start,info.loop?info.around:info.end];
  markers.forEach((p,i)=>{
