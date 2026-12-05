@@ -79,7 +79,7 @@ function undoPencilGesture(){
  stopDemo();pausePencilRecognition();cancelPencilPause();clearPencilCue();clearPencilRepair();clearWatchGuide();
  const from=pencilGestures.length?pencilGestures.pop():pencilStrokes.length-1;pencilStrokes.splice(from);pencilLive=null;pencilPath=null;pencilLocked=false;pencilRevision++;pencilCheckedRevision=-1;pencilDecision=null;pencilMatch=null;pencilTip=0;pencilGuideDone=[];
  for(const el of Array.from($('letter-paths').children))if(el.getAttribute('class')==='pencil-ink')el.remove();
- for(const points of pencilStrokes)svg('path',{d:repairPath(points),class:'pencil-ink'},$('letter-paths'));
+ for(const points of pencilStrokes)colorPencilInk(svg('path',{d:repairPath(points),class:'pencil-ink'},$('letter-paths')));
  if(attempt){const c=attempt.coaching||(attempt.coaching={checks:0,autoDemos:0,repairs:0});c.repairs++;}
  advancePencilCoaching(false);updatePencilFeedback();say('Try that part again.');if(pencilStrokes.length)schedulePencilPause();
 }
@@ -92,6 +92,7 @@ function drawPencilParent(rows){
  const focusNames={missing:'Finish a missing part',shape:'Compare a curve or line',compare:'Look at the whole shape together'};
  if(latest){const letter=latest.key.startsWith('lower:')?latest.key.split(':')[1].toLowerCase():latest.key.split(':')[1];const c=latest.coaching;
   host.append(chartNode('h4','',`${currentRow?'On the paper now':'Latest attempt'}: ${letter}`));
+  if(latest.tryNumber)host.append(chartNode('p','',`Try ${latest.tryNumber} of 3 · ${['blue','pink','green'][latest.tryNumber-1]} ink. Each page is checked separately.`));
   host.append(chartNode('p','',latest.completed?'The app recognized this letter. Next, try one on real paper with the model covered.':c?`${focusNames[c.focus]||'Try one part together'}${Number.isInteger(c.part)?' (part '+(c.part+1)+')':''}. Blue dashes suggest a missing part; amber shows a region to compare. These are suggestions, not certain mistakes.`:'No detailed check yet. Let the child finish, then tap Check.'));
   if(c)host.append(chartNode('p','',`${c.checks||0} checks · ${c.autoDemos||0} automatic demonstrations · ${c.repairs||0} undo actions. Help use is not failure.`));
  }
