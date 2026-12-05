@@ -149,3 +149,20 @@ body:not(.pencil-guide) .track.active-track + .centerline{stroke:#654194;stroke-
 .pencil-guide #pencil-directions,.pencil-guide.is-tracing #pencil-directions{opacity:1}
 .pencil-guide .pencil-route-dots{stroke:#61328e;stroke-width:5;filter:drop-shadow(0 0 2px #fff)}
 .pencil-guide .writing-line.sky{stroke-width:1;opacity:.45}
+
+/* Blue sky, pink blossoms and green leaves frame a calm, readable page. */
+body{background:linear-gradient(135deg,#dff3ff 0%,#fce5f1 52%,#ddf5e7 100%)}
+.topbar{background:linear-gradient(100deg,#d7efff,#fce1ef 58%,#daf4e5);border-bottom:2px solid #c2dbe9}
+.letter-panel{background:#e7f4ff}.tracing-card{border:2px solid #baded1}
+.alphabet button:nth-child(3n+1):not(.active){background:#cceaff;color:#244c72}
+.alphabet button:nth-child(3n+2):not(.active){background:#fbd4e9;color:#743654}
+.alphabet button:nth-child(3n):not(.active){background:#d1efdf;color:#275b47}
+.alphabet button.active{background:#7750a4;color:white}
+#demo{background:#d5edff;color:#234f78}#help{background:#f9dbea;color:#743654}#retry{background:#d5efdf;color:#275b47}
+.reward-track{display:flex;flex:0 0 28px;align-items:center;justify-content:center;gap:12px;background:linear-gradient(90deg,#e3f4ff,#fff0f7,#e5f8ed);font-size:23px;pointer-events:none}
+.waiting-star{color:#7b8193}.garden-badge{margin-left:12px}.earned-star{filter:drop-shadow(0 1px 1px #a16c2950)}
+.reward-earned{font-size:clamp(18px,3vh,27px);font-weight:700;color:#246f61;background:#e3faed;padding:8px 16px;border-radius:20px}
+.garden-rewards{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;font-size:34px;margin:12px 0}
+.retry-notice{background:#e0f6ec;border-color:#77bba0;color:#275b47}
+.celebrate{background:radial-gradient(ellipse at center,#fff5e3,#fce4f1 52%,#dcefff 100%)}
+@media(max-height:600px){.reward-track{flex-basis:23px;font-size:19px}.reward-earned{padding:4px 10px}}
