@@ -348,3 +348,28 @@ run("current='A';letterCase='upper';saved.sound=true;render();describe();");
 assert.equal(spoken.at(-1).text,'A.','A is spoken in isolation, never as an article');
 spoken.at(-1).onend();assert.equal(spoken.at(-1).text,'is for apple.','Apple follows without repeating A');
 console.log('PASS: enlarged Pencil geometry at four aspect ratios for all 52 forms; isolated A followed by its example.');
+
+// Automatic fresh pages preserve earned rewards and never erase beneath a finger.
+function fireFreshPage(){const id=run('retryTimer'),job=scheduled.get(id);assert.ok(job,'Fresh page timer exists');scheduled.delete(id);job.fn();}
+run("current='F';letterCase='upper';setGuide('pencil');saved.sound=false;render();practice={};updateStarRewards();");
+run("notePencilDifficulty({state:'different'},1);notePencilDifficulty({state:'different'},1);");
+assert.equal(run('pencilMisses'),1,'Rechecking unchanged work is not another mistake');
+run("notePencilDifficulty({state:'incomplete'},2);");assert.equal(run('pencilMisses'),0,'Incomplete work is allowed time');
+for(let i=3;i<=5;i++)run(`notePencilDifficulty({state:'different'},${i});`);
+assert.equal(run('retryPending'),true);assert.equal(get('retry-notice').hidden,false);
+run('activePointer=42;');fireFreshPage();assert.equal(run('retryPending'),true,'Held finger delays clearing');
+run('activePointer=null;');context.document.hidden=true;fireFreshPage();assert.equal(run('retryPending'),true,'Hidden page delays clearing');context.document.hidden=false;
+fireFreshPage();assert.equal(run('current'),'F');assert.equal(run('pencilStrokes.length'),0);assert.equal(run('pencilLocked'),false);assert.equal(run('retryPending'),false);assert.equal(run('starRewardState().total'),0,'Fresh page earns no completion stars');
+run('queuePencilRestart();');const oldRestart=scheduled.get(run('retryTimer')).fn;run("current='C';render();");oldRestart();assert.equal(run('current'),'C');assert.equal(run('retryPending'),false,'Changing letters cancels pending fresh page');
+run("current='L';letterCase='upper';setGuide('pencil');render();");
+for(let i=0;i<16;i++)traceStroke([{x:30,y:200},{x:60,y:210}]);
+assert.equal(run('retryPending'),true,'Crowded page triggers automatic transition');fireFreshPage();assert.equal(run('pencilStrokes.length'),0);assert.equal(run('current'),'L');
+run("practice={};setGuide('trail');render();");
+for(let count=1;count<=3;count++){
+ run('render();');for(const points of run('samples'))traceStroke(points);
+ assert.equal(run('starRewardState().total'),count);run('completeLetter()');assert.equal(run('starRewardState().total'),count,'Duplicate completion cannot award twice');
+}
+assert.equal(run('starRewardState().badges'),1);assert.match(get('reward-earned').textContent,/garden friend/);
+assert.equal(JSON.parse(storage.get('alphabet-adventure-practice-v1'))['upper:L'].traces,3,'Stars use persisted completed practice');
+run('render();');assert.equal(run('starRewardState().total'),3,'A new page keeps stars');
+console.log('PASS: automatic fresh pages, repeated-check protection, held-finger/background safety, cancellation, saved stars, three-star garden reward and duplicate-award prevention.');
