@@ -166,3 +166,20 @@ body{background:linear-gradient(135deg,#dff3ff 0%,#fce5f1 52%,#ddf5e7 100%)}
 .retry-notice{background:#e0f6ec;border-color:#77bba0;color:#275b47}
 .celebrate{background:radial-gradient(ellipse at center,#fff5e3,#fce4f1 52%,#dcefff 100%)}
 @media(max-height:600px){.reward-track{flex-basis:23px;font-size:19px}.reward-earned{padding:4px 10px}}
+
+/* Landscape belongs to the guides and stops moving while the child writes. */
+#line-landscape{display:none;pointer-events:none}.pencil-guide #line-landscape{display:block}
+.guide-cloud{animation:cloud-breathe 7s ease-in-out infinite}.guide-worm{animation:worm-breathe 5s ease-in-out infinite}
+@keyframes cloud-breathe{50%{transform:translateX(5px)}}@keyframes worm-breathe{50%{transform:translateY(2px)}}
+.is-tracing #line-landscape *{animation-play-state:paused!important}
+.hide-writing-lines #line-landscape{display:none}
+.pencil-attempts{display:flex;flex:0 0 38px;justify-content:center;gap:12px;background:#f8f5fc}
+.pencil-attempts[hidden]{display:none}.attempt-card{display:flex;align-items:center;border:2px solid transparent;border-radius:10px;padding:0 5px;color:var(--attempt-color);background:white}.current-attempt{border-color:var(--attempt-color)}.attempt-card b{font-size:18px}.attempt-card svg{display:block}
+.pencil-guide .reward-track{flex-basis:22px;font-size:18px}
+#reward-prize{font-size:clamp(50px,10vh,88px);line-height:1.1;animation:prize-arrive .65s ease-out}
+@keyframes prize-arrive{0%{transform:scale(.3) rotate(-20deg)}65%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+.picture-game-active #reward-prize{font-size:36px}.picture-game-active #reward-earned{font-size:17px;padding:3px 12px}
+@media(prefers-reduced-motion:reduce){#line-landscape *,#reward-prize{animation:none!important}}
+@media(max-height:600px){.pencil-attempts{flex-basis:30px}.attempt-card svg{height:25px}#reward-prize{font-size:40px}.picture-game-active #reward-prize{font-size:25px}}
+
+.pencil-guide .reward-track{display:none} /* Reuse the reward strip space for three tries. */
