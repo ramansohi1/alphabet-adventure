@@ -369,7 +369,7 @@ for(let count=1;count<=3;count++){
  run('render();');for(const points of run('samples'))traceStroke(points);
  assert.equal(run('starRewardState().total'),count);run('completeLetter()');assert.equal(run('starRewardState().total'),count,'Duplicate completion cannot award twice');
 }
-assert.equal(run('starRewardState().badges'),1);assert.match(get('reward-earned').textContent,/garden friend/);
+assert.equal(run('starRewardState().badges'),1);assert.match(get('reward-earned').textContent,/Three letters practiced/);
 assert.equal(JSON.parse(storage.get('alphabet-adventure-practice-v1'))['upper:L'].traces,3,'Stars use persisted completed practice');
 run('render();');assert.equal(run('starRewardState().total'),3,'A new page keeps stars');
 console.log('PASS: automatic fresh pages, repeated-check protection, held-finger/background safety, cancellation, saved stars, three-star garden reward and duplicate-award prevention.');
@@ -384,10 +384,10 @@ for(let number=1;number<=3;number++){
  assert.equal(path.attrs['data-attempt'],String(number));
  if(number===1){manualStroke([{x:220,y:200},{x:240,y:100}]);assert.equal(run('pencilAttemptNumber'),1,'Finger lifts are part of one letter attempt');}
  run('openNextPencilAttempt();');assert.equal(run('pencilStrokes.length'),0,'Recognition sees only new attempt');
- if(number<3){assert.ok(run(`pencilAttemptPreviews[${number-1}].length`));assert.equal(run('demoRunning'),false);}
+ if(number<3){assert.equal(get('pencil-attempts').children.length,0,'No child-facing attempt previews');assert.equal(run('demoRunning'),false);}
 }
 assert.equal(run('pencilAttemptNumber'),1);assert.equal(run('demoRunning'),true,'Three attempts lead to Watch, then a fresh round');
-run("stopDemo();current='C';render();");assert.equal(run('pencilAttemptNumber'),1);assert.equal(run('pencilAttemptPreviews.length'),0,'Changing letter clears comparison previews');
+run("stopDemo();current='C';render();");assert.equal(run('pencilAttemptNumber'),1);assert.equal(get('pencil-attempts').hidden,true,'Attempt cards remain hidden');
 
 // Introduction and quiz use different words, including a chosen alternate example.
 for(const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){
@@ -408,3 +408,19 @@ let rewardTimer=scheduled.get(run('rewardQuizTimer'));rewardTimer.fn();assert.ok
 run('showRewardThenQuiz();');rewardTimer=scheduled.get(run('rewardQuizTimer'));run("current='B';render();");rewardTimer.fn();assert.equal(run('pictureGame'),null,'Changing letter cancels old reward quiz');
 assert.ok(get('line-landscape').children.length>10,'Sky, plane, grass and worm landscape renders');
 console.log('PASS: three colored pages, separate recognition ink, preview cleanup, third-try Watch, all-letter alternate quiz examples, concise speech, quiz summaries and reward timing.');
+
+// Fresh-page speech completes before render cancels the speech queue.
+run("stopDemo();current='F';letterCase='upper';setGuide('pencil');saved.sound=true;render();queuePencilRestart();");
+const freshSpeech=spoken.at(-1);assert.equal(freshSpeech.text,'Fresh paper. Let’s try again.');
+fireFreshPage();assert.equal(run('retryPending'),true,'1.5 seconds cannot cut off the spoken prompt');
+freshSpeech.onend();fireFreshPage();assert.equal(run('retryPending'),false,'Complete speech allows fresh page');
+run('queuePencilRestart();');const stuckSpeech=scheduled.get(run('retrySpeechTimer'));assert.equal(stuckSpeech.ms,10000);stuckSpeech.fn();fireFreshPage();assert.equal(run('retryPending'),false,'Missing speech callback has bounded fallback');
+run('queuePencilRestart();');const oldFreshSpeech=spoken.at(-1);run("current='C';render();");oldFreshSpeech.onend();assert.equal(run('retryPending'),false,'Old voice callback cannot restart another letter');
+run("practice={'upper:A':{traces:3,dots:0}};current='A';prepareReward('A');");
+assert.equal(get('reward-prize').textContent,'⭐ A');assert.match(get('reward-earned').textContent,/Three letters practiced/);
+assert.ok(get('garden-rewards').children.every(el=>el.textContent==='🌟'),'Milestone shelf has no unrelated animals');
+assert.equal(get('pencil-attempts').hidden,true);assert.equal(get('pencil-attempts').children.length,0);
+run('applyHandwritingSettings();');const landscape=get('line-landscape').children;
+assert.ok(landscape.some(el=>el.attrs.class==='guide-plane'&&Number(el.attrs['font-size'])>=40));
+assert.ok(landscape.some(el=>el.attrs.class==='guide-grass'));assert.ok(landscape.some(el=>el.attrs.class==='guide-worm'));
+console.log('PASS: speech-completion gated fresh pages, stalled speech fallback, stale callbacks, letter-aligned star rewards, no attempt previews and larger scenery.');
