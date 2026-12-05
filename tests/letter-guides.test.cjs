@@ -13,7 +13,7 @@ let paths=[],current='A',letterCase='upper',guideMode='pencil',saved={pencilDire
 let nodes=[],spoken=[],after;
 const $=()=>({replaceChildren(){nodes=[];}});
 const svg=(tag,attrs)=>{const node={tag,...attrs};nodes.push(node);return node;};
-const spokenLetter=l=>l;
+const announcedExamples={};const spokenLetter=l=>l;
 const say=(t,next)=>{spoken.push(t);after=next;};
 let checks=0;
 const ok=(value,message)=>{if(!value)throw Error(message);checks++;};
