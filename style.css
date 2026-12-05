@@ -214,3 +214,14 @@ body{background:linear-gradient(135deg,#dff3ff 0%,#fce5f1 52%,#ddf5e7 100%)}
 @media(max-width:650px){.topbar{flex-wrap:wrap;justify-content:space-between;gap:4px;padding-left:10px;padding-right:10px}.topbar>.practice-tools button span{display:none}.topbar nav{margin-left:auto}.topbar>.practice-tools button{min-width:44px;padding:3px 6px}.topbar .brand{display:none}}
 
 #silly-break{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#d6f7ef,#eee1ff,#ffe0ed);border-radius:24px;padding:20px;text-align:center}#silly-break[hidden]{display:none}#silly-picture{font-size:90px;animation:buddy-bounce 1s ease-in-out infinite alternate}#silly-cue{font-size:22px}#silly-next{min-width:80px;min-height:64px;background:white;border-radius:22px;font-size:38px}@keyframes buddy-bounce{to{transform:translateY(-12px) rotate(5deg)}}.no-motion #silly-picture{animation:none}@media(prefers-reduced-motion:reduce){#silly-picture{animation:none}}
+
+/* Explicit sizing prevents legacy width:100% from hiding iPad toolbar controls. */
+.topbar{flex-wrap:wrap;flex-basis:auto;min-height:60px;gap:8px}
+.topbar>.case-switch{width:144px;min-width:144px;max-width:144px;flex:0 0 144px!important}
+.topbar>.practice-tools{width:auto;flex:0 0 auto;display:flex}
+.topbar>nav{flex:0 0 auto;margin-left:auto}
+.topbar>.brand{flex:0 1 auto;min-width:0}
+.pencil-guide .pencil-ink{stroke-width:7;filter:drop-shadow(0 0 1px white)}
+.ink{stroke:#7750b2;stroke-width:32}
+@media(max-width:900px){.topbar .brand>span:not(.brand-icon){display:none}.topbar .practice-tools button span{display:none}.topbar nav .collection-button>span{display:none}.topbar nav{gap:2px}}
+@media(max-width:650px){.topbar{gap:4px;min-height:56px}.topbar>.case-switch{width:100px;min-width:100px;max-width:100px;flex-basis:100px!important}}

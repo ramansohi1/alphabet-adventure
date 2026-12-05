@@ -25,7 +25,7 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function svg(tag,attrs,parent){const el=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))el.setAttribute(k,v);if(parent)parent.append(el);return el;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(saved));storageOK=true;}catch{storageOK=false;} $('storage-status').textContent=storageOK?'Progress saves automatically on this device.':'Browser storage is unavailable. You can still play, but progress may not be saved.';}
 function soundUI(){ $('sound').innerHTML=saved.sound?'♫ <span>Sound on</span>':'♩ <span>Sound off</span>'; $('sound').setAttribute('aria-label',saved.sound?'Mute sounds':'Enable sounds');$('sound').setAttribute('aria-pressed',String(!saved.sound));}
-function unlockAudio(){try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});}catch{} }
+function unlockAudio(){try{if(!audio||audio.state==='closed')audio=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});window.speechSynthesis?.resume?.();}catch{} }
 function chime(kind='stroke'){if(!saved.sound||!started||!audio)return;const notes=kind==='letter'?[523,659,784,1047]:[659,880];try{notes.forEach((f,i)=>{const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.13;osc.type='sine';osc.frequency.value=f;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.1,t+.02);gain.gain.exponentialRampToValueAtTime(.001,t+.3);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.32);});}catch{}}
 function say(text, after, failed){
  if(demoRunning&&!demoSpeaking){stopDemo();markStart();}
@@ -36,15 +36,18 @@ function say(text, after, failed){
   const spokenText=text.replace(/Find the grapes\./g,'Find the bunch of grapes.').replace(/is for grapes\./g,'is for a bunch of grapes.');
   const u=new SpeechSynthesisUtterance(spokenText),voice=selectedVoice();let settled=false;
   if(voice)u.voice=voice;u.lang=voice?.lang||'en-US';u.rate=.80;u.pitch=1;fillVoices();
-  if(after)u.onend=()=>{if(!settled&&generation===speechGeneration){settled=true;after();}};
+  const release=()=>{if(activeSpeech===u){activeSpeech=null;clearTimeout(speechWatchdog);speechWatchdog=null;}};
+  u.onend=()=>{if(!settled&&generation===speechGeneration){settled=true;release();if(after)after();}};
   u.onerror=e=>{
-   if(settled||generation!==speechGeneration)return;settled=true;
+   if(settled||generation!==speechGeneration)return;settled=true;release();
    const recoverable=['voice-unavailable','language-unavailable','synthesis-unavailable','synthesis-failed','network','audio-busy'].includes(e?.error);
    if(voice&&recoverable){unavailableVoices.add(voiceKey(voice));fillVoices();}
    if(recoverable&&!retried){window.speechSynthesis.cancel();speakAttempt(true);return;}
    if(e?.error==='not-allowed')$('voice-note').textContent='Tap Hear voice or a letter picture to enable speech on this browser.';
    if(failed)failed();
   };
+  activeSpeech=u;
+  speechWatchdog=setTimeout(()=>{if(activeSpeech!==u||generation!==speechGeneration)return;settled=true;release();window.speechSynthesis.cancel();window.speechSynthesis.resume?.();if(failed)failed();else if(after)after();},Math.max(7000,text.split(/\s+/).length*700+2500));
   try{window.speechSynthesis.resume?.();window.speechSynthesis.speak(u);}catch{u.onerror({error:'synthesis-failed'});}
   return u;
  }
@@ -151,7 +154,7 @@ $('animal-sound').hidden=true;
 $('player-name').value=playerName;
 $('player-name').addEventListener('keydown',e=>{if(e.key==='Enter')$('start').onclick();});
 $('start').onclick=()=>{playerName=cleanPlayerName($('player-name').value);try{localStorage.setItem('alphabet-player-name',playerName);}catch{}started=true;document.body.classList.toggle('playing',true);unlockAudio();$('welcome').close();describe(personal('Are you ready to have fun?')+' ');};$('welcome').addEventListener('cancel',e=>e.preventDefault());
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseForDialog();if(audio?.state==='running')audio.suspend().catch(()=>{});}else schedulePencilPause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseForDialog();if(audio?.state==='running')audio.suspend().catch(()=>{});}else {if(started&&saved.sound)unlockAudio();schedulePencilPause();}});
 document.body.classList.toggle('no-motion',!saved.animations);soundUI();initAccessibility();initPlayTools();initProgress();initStudio();initRewardPlay();render();$('welcome').showModal();
 
 function touchFeedback(p){const dot=$('touch-feedback');dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);dot.setAttribute('visibility','visible');}

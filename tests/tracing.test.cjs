@@ -455,3 +455,22 @@ run("current='C';letterCase='upper';setGuide('trail');saved.sound=false;render()
 assert.equal(run('demoRunning'),true);assert.equal(get('writing-buddy').attrs.visibility,'visible');
 assert.equal(run('progress'),0,'Crayon Help cannot earn tracing progress');run('stopDemo();');
 console.log('PASS: Crayon Help uses the same character without awarding progress.');
+
+// iPad regressions: interrupted audio, stuck speech status, and Practice transitions.
+run("stopDemo();saved.sound=true;saved.music=true;started=true;finished=false;");
+let resumedAudio=0,musicNotes=0,cancels=0;
+const previousCancel=context.window.speechSynthesis.cancel;
+context.window.speechSynthesis.cancel=()=>cancels++;
+context.testAudio={state:'interrupted',currentTime:0,resume(){resumedAudio++;this.state='running';return Promise.resolve();},createOscillator(){return {frequency:{},connect(){},disconnect(){},start(){musicNotes++;},stop(){}};},createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}};}};
+run('audio=testAudio;unlockAudio();');assert.equal(resumedAudio,1,'Interrupted iPad audio resumes on interaction');
+run("say('Test prompt.');cancelVoices();cancelVoices();cancelVoices();");assert.equal(cancels,1,'Repeated render cleanup does not repeatedly cancel native speech');
+run("say('Stalled prompt.');");const watchdog=scheduled.get(run('speechWatchdog'));assert.ok(watchdog.ms>=7000);watchdog.fn();assert.equal(run('activeSpeech'),null,'Missing speech-end event cannot mute music forever');
+context.window.speechSynthesis.speaking=true;
+run('demoRunning=false;finished=false;musicTick();');assert.equal(musicNotes,1,'Stale native speaking flag does not suppress music');
+run("say('Talking.');musicTick();");assert.equal(musicNotes,1,'Music stays quiet during active narration');spoken.at(-1).onend();run('musicTick();');assert.equal(musicNotes,2);
+run("current='C';startTargetPractice('C');");assert.equal(run('saved.sound'),true);assert.equal(run('saved.music'),true);assert.equal(spoken.at(-1).text,'See is for cat.');
+run('practiceAfterTrace();');assert.equal(run('guideMode'),'pencil');assert.equal(spoken.at(-1).text,'See is for cat.');
+run('saved.sound=false;startTargetPractice();');assert.equal(run('saved.sound'),false,'Practice respects deliberate mute');
+run("saved.sound=true;finished=true;startPictureGame();choosePicture(pictureGame.target);");assert.equal(scheduled.get(run('pictureNextTimer')).ms,2200,'Missing quiz speech callback has short fallback');spoken.at(-1).onend();assert.equal(scheduled.get(run('pictureNextTimer')).ms,350,'Quiz proceeds promptly after short praise');
+context.window.speechSynthesis.cancel=previousCancel;
+console.log('PASS: interrupted audio recovery, bounded speech, single cancellation, music ducking, Practice audio preferences and faster quiz transitions.');

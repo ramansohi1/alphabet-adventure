@@ -23,7 +23,7 @@ function setPicture(host,item){
 
 let pictureGame=null,pictureNextTimer=null,rewardQuizTimer=null;
 function cancelPictureNext(){clearTimeout(pictureNextTimer);pictureNextTimer=null;}
-function queuePictureNext(game,delay=1400){cancelPictureNext();pictureNextTimer=setTimeout(()=>{pictureNextTimer=null;if(pictureGame!==game||!game.solved||!finished||game.key!==letterCase+':'+current)return;if(document.hidden||document.querySelector?.('dialog[open]')){queuePictureNext(game,1000);return;}finishPictureRound(game);},delay);}
+function queuePictureNext(game,delay=350){cancelPictureNext();pictureNextTimer=setTimeout(()=>{pictureNextTimer=null;if(pictureGame!==game||!game.solved||!finished||game.key!==letterCase+':'+current)return;if(document.hidden||document.querySelector?.('dialog[open]')){queuePictureNext(game,1000);return;}finishPictureRound(game);},delay);}
 const pictureTurns={};
 function resetPictureGame(){clearTimeout(sillyTimer);sillyTimer=null;$('silly-break').hidden=true;clearTimeout(rewardQuizTimer);rewardQuizTimer=null;cancelPictureNext();pictureGame=null;$('picture-game').hidden=true;$('celebrate').classList.toggle('picture-game-active',false);}
 function startPictureGame(){
@@ -58,8 +58,8 @@ function choosePicture(index){
   game.solved=true;recordPictureResult(game);
   buttons[index].classList.toggle('picture-found',true);
   $('picture-game-prompt').textContent=item.word+'! '+game.letter+' is for '+item.word+'.';
-  const speech=say(item.word+'! '+spokenLetter(game.letter)+' is for '+item.word+'.',()=>{if(pictureGame===game)queuePictureNext(game);});
-  queuePictureNext(game,speech?6500:1800);
+  const speech=say('Yes! '+item.word+'.',()=>{if(pictureGame===game)queuePictureNext(game);});
+  queuePictureNext(game,speech?2200:500);
  }else{
   game.errors++;say('Find the '+game.items[game.target].word+'.');
   buttons[game.target].classList.toggle('picture-hint',true);

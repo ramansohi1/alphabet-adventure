@@ -22,6 +22,7 @@ function pencilPracticeCandidates(rows=observations){
  return Object.entries(groups).map(([key,all])=>{const recent=all.slice(-3),n=recent.length;const shape=recent.reduce((sum,r)=>sum+(Number.isFinite(r.shapeMatch)?r.shapeMatch:0),0)/n;const placements=recent.filter(r=>Number.isFinite(r.placement?.band));const band=placements.length?placements.reduce((sum,r)=>sum+r.placement.band,0)/placements.length:100;const unfinished=recent.filter(r=>!r.completed).length/n;return {key,letter:key.split(':')[1],score:(100-shape)/100+unfinished*.7+(100-band)/100,reason:unfinished>.4?'Letter shape':band<95?'Writing lines':'Shape practice',shape:Math.round(shape),band:Math.round(band)};}).sort((a,b)=>b.score-a.score).filter(r=>r.score>.08);
 }
 function startTargetPractice(letter){
+ unlockAudio();
  endAttempt();const candidates=pencilPracticeCandidates();
  const letters=letter?[letter]:candidates.slice(0,3).map(r=>r.letter);if(!letters.length)letters.push(current);
  practicePlan={letters,kind:letterCase,index:0,stage:'trail'};adventure=null;randomMode=false;updateRandomUI();
@@ -70,3 +71,4 @@ function initPracticePlan(){
  $('exit-practice').onclick=stopTargetPractice;
  $('practice-done-close').onclick=()=>{$('practice-done').close();render();describe();};
 }
+
