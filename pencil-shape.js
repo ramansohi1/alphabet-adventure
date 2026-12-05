@@ -83,6 +83,7 @@ function assessPencilShape(showHint=false,explicit=true){
   if(typeof notePencilCheck==='function')notePencilCheck(decision,ink,revision);
   updatePencilFeedback();
   notePencilDifficulty(decision,revision);if(retryPending)return;
+  if(explicit&&['different','uncertain'].includes(decision.state)&&shapeLength(ink)>Math.max(35,paths.reduce((n,p)=>n+p.getTotalLength(),0)*.65)){queuePencilRestart();return;}
   if(decision.state==='correct'){cancelPencilPause();clearPencilCue();stroke=paths.length;completeLetter();}
   else if(showHint&&explicit)showPencilCue();else {clearPencilCue();showPencilMessage('Take your time. Tap Check when done.');}
  });
