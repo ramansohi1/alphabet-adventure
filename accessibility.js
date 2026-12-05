@@ -12,16 +12,16 @@ function initAccessibility(){applyHandwritingSettings();fillVoices();if(window.s
 function drawLineLandscape(){
  const host=$('line-landscape');if(!host)return;host.replaceChildren();
  const left=paperBounds.left,right=paperBounds.right,width=right-left;
- svg('rect',{x:left,y:38,width,height:42,fill:'#e3f4ff'},host);
+ svg('rect',{x:left,y:38,width,height:42,fill:'#bbe4ff'},host);
  for(const x of [left+35,right-100]){
   const cloud=svg('g',{class:'guide-cloud',fill:'#fff'},host);
-  svg('ellipse',{cx:x+25,cy:61,rx:34,ry:10},cloud);svg('circle',{cx:x+13,cy:55,r:12},cloud);svg('circle',{cx:x+33,cy:51,r:16},cloud);
+  svg('ellipse',{cx:x+25,cy:61,rx:43,ry:12},cloud);svg('circle',{cx:x+13,cy:55,r:17},cloud);svg('circle',{cx:x+33,cy:54,r:19},cloud);
  }
- const plane=svg('text',{x:right-45,y:176,'font-size':24,fill:'#23739a',class:'guide-plane'},host);plane.textContent='✈';
- svg('rect',{x:left,y:362,width,height:22,fill:'#e0f3df'},host);
- for(let x=left+8;x<right;x+=24)svg('path',{d:`M${x-5} 369 L${x} 378 L${x+5} 366`,stroke:'#93c69a','stroke-width':2,fill:'none'},host);
+ const plane=svg('text',{x:right-62,y:176,'font-size':40,fill:'#23739a',class:'guide-plane'},host);plane.textContent='✈';
+ svg('rect',{x:left,y:362,width,height:33,fill:'#c6ebce'},host);
+ for(let x=left+8;x<right;x+=24)svg('path',{d:`M${x-7} 367 L${x} 389 L${x+7} 364`,class:'guide-grass',stroke:'#59a96b','stroke-width':3,fill:'none'},host);
  const worm=svg('g',{class:'guide-worm'},host);
  let d=`M${left+20} 437`;for(let x=left+20;x<right-30;x+=36)d+=` C${x+6} 429 ${x+12} 429 ${x+18} 437 C${x+24} 445 ${x+30} 445 ${x+36} 437`;
- svg('path',{d,fill:'none',stroke:'#d58aaa','stroke-width':7,'stroke-linecap':'round'},worm);
- svg('circle',{cx:left+20,cy:437,r:7,fill:'#d58aaa'},worm);svg('circle',{cx:left+18,cy:434,r:1.5,fill:'#55354e'},worm);
+ svg('path',{d,fill:'none',stroke:'#c66c98','stroke-width':11,'stroke-linecap':'round'},worm);
+ svg('circle',{cx:left+20,cy:437,r:10,fill:'#c66c98'},worm);svg('circle',{cx:left+18,cy:434,r:2,fill:'#55354e'},worm);
 }
