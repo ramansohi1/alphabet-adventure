@@ -183,3 +183,21 @@ body{background:linear-gradient(135deg,#dff3ff 0%,#fce5f1 52%,#ddf5e7 100%)}
 @media(max-height:600px){.pencil-attempts{flex-basis:30px}.attempt-card svg{height:25px}#reward-prize{font-size:40px}.picture-game-active #reward-prize{font-size:25px}}
 
 .pencil-guide .reward-track{display:none} /* Reuse the reward strip space for three tries. */
+
+/* Quiet movement is large enough to see on a phone; guides remain unobstructed. */
+.pencil-attempts{display:none!important}
+.guide-cloud{animation:cloud-drift 5s ease-in-out infinite}
+.guide-plane{animation:plane-cruise 6s ease-in-out infinite}
+.guide-grass{transform-box:fill-box;transform-origin:50% 100%;animation:grass-sway 2.6s ease-in-out infinite}
+.guide-grass:nth-child(odd){animation-delay:-1.3s}
+.guide-worm{animation:worm-wiggle 2.4s ease-in-out infinite}
+@keyframes cloud-drift{50%{transform:translateX(22px)}}
+@keyframes plane-cruise{50%{transform:translate(-46px,-5px) rotate(-2deg)}}
+@keyframes grass-sway{25%{transform:skewX(12deg)}75%{transform:skewX(-12deg)}}
+@keyframes worm-wiggle{25%{transform:translate(5px,-2px)}75%{transform:translate(-5px,2px)}}
+/* Keep feedback above the quiz, without decorative animals competing with choices. */
+.celebrate.picture-game-active #reward-prize{order:-3;font-size:32px}
+.celebrate.picture-game-active #reward-title{order:-2}
+.celebrate.picture-game-active #reward-earned{order:-1}
+.celebrate.picture-game-active #reward-text{display:none}
+@media(prefers-reduced-motion:reduce){#line-landscape *{animation:none!important}}
