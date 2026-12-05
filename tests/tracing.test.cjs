@@ -373,3 +373,38 @@ assert.equal(run('starRewardState().badges'),1);assert.match(get('reward-earned'
 assert.equal(JSON.parse(storage.get('alphabet-adventure-practice-v1'))['upper:L'].traces,3,'Stars use persisted completed practice');
 run('render();');assert.equal(run('starRewardState().total'),3,'A new page keeps stars');
 console.log('PASS: automatic fresh pages, repeated-check protection, held-finger/background safety, cancellation, saved stars, three-star garden reward and duplicate-award prevention.');
+
+// Three whole-letter pages use separate ink, not three finger lifts.
+run("current='W';letterCase='upper';setGuide('pencil');saved.sound=false;render();");
+for(let number=1;number<=3;number++){
+ assert.equal(run('pencilAttemptNumber'),number);
+ manualStroke([{x:200,y:100},{x:220,y:200}]);
+ const path=get('letter-paths').children.find(el=>el.attrs.class==='pencil-ink');
+ assert.equal(path.attrs.style,'stroke:'+run(`PENCIL_COLORS[${number-1}]`));
+ assert.equal(path.attrs['data-attempt'],String(number));
+ if(number===1){manualStroke([{x:220,y:200},{x:240,y:100}]);assert.equal(run('pencilAttemptNumber'),1,'Finger lifts are part of one letter attempt');}
+ run('openNextPencilAttempt();');assert.equal(run('pencilStrokes.length'),0,'Recognition sees only new attempt');
+ if(number<3){assert.ok(run(`pencilAttemptPreviews[${number-1}].length`));assert.equal(run('demoRunning'),false);}
+}
+assert.equal(run('pencilAttemptNumber'),1);assert.equal(run('demoRunning'),true,'Three attempts lead to Watch, then a fresh round');
+run("stopDemo();current='C';render();");assert.equal(run('pencilAttemptNumber'),1);assert.equal(run('pencilAttemptPreviews.length'),0,'Changing letter clears comparison previews');
+
+// Introduction and quiz use different words, including a chosen alternate example.
+for(const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){
+ run(`current='${letter}';letterCase='upper';render();saved.sound=true;describe();finished=true;`);
+ for(let n=0;n<4;n++){
+  run('startPictureGame();');assert.notEqual(run('pictureGame.items[pictureGame.target].word'),run('announcedExamples[current]'));
+  assert.equal(spoken.at(-1).text,run("'Find the '+pictureGame.items[pictureGame.target].word+'.'"));
+ }
+ run('announcedExamples[current]=letterExamples()[1].word;startPictureGame();');
+ assert.notEqual(run('pictureGame.items[pictureGame.target].word'),run('announcedExamples[current]'));
+}
+run("current='A';letterCase='upper';finished=true;announcedExamples.A='apple';startPictureGame();");
+const quizWord=run('pictureGame.items[pictureGame.target].word');
+run('choosePicture((pictureGame.target+1)%3);choosePicture(pictureGame.target);');
+const quizRow=JSON.parse(storage.get('alphabet-picture-progress-v1'))['upper:A:'+quizWord];assert.ok(quizRow.completed>=1&&quizRow.errors>=1);
+run("resetPictureGame();finished=true;showRewardThenQuiz();");assert.equal(run('pictureGame'),null,'Reward has its own visible moment');
+let rewardTimer=scheduled.get(run('rewardQuizTimer'));rewardTimer.fn();assert.ok(run('pictureGame'),'Quiz follows reward');
+run('showRewardThenQuiz();');rewardTimer=scheduled.get(run('rewardQuizTimer'));run("current='B';render();");rewardTimer.fn();assert.equal(run('pictureGame'),null,'Changing letter cancels old reward quiz');
+assert.ok(get('line-landscape').children.length>10,'Sky, plane, grass and worm landscape renders');
+console.log('PASS: three colored pages, separate recognition ink, preview cleanup, third-try Watch, all-letter alternate quiz examples, concise speech, quiz summaries and reward timing.');
