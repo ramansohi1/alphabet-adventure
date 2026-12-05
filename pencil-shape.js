@@ -82,6 +82,7 @@ function assessPencilShape(showHint=false,explicit=true){
   if(attempt){attempt.shapeMatch=Math.round(pencilMatch.score*100);attempt.shapeCoverage=Math.round(pencilMatch.coverage*100);attempt.shapePrecision=Math.round(pencilMatch.precision*100);attempt.version=4;attempt.recognition=decision.state;attempt.recognized=decision.recognized;}
   if(typeof notePencilCheck==='function')notePencilCheck(decision,ink,revision);
   updatePencilFeedback();
+  notePencilDifficulty(decision,revision);if(retryPending)return;
   if(decision.state==='correct'){cancelPencilPause();clearPencilCue();stroke=paths.length;completeLetter();}
   else if(showHint&&explicit)showPencilCue();else {clearPencilCue();showPencilMessage('Take your time. Tap Check when done.');}
  });
@@ -132,4 +133,5 @@ function showPencilCue(){
   say(decision?.state==='different'? 'Let’s make '+spokenLetter(current)+'. Watch with me.':decision?.state==='incomplete'?personal('Keep drawing when you’re ready.'):'Watch with me.');
  }
 }
+
 
