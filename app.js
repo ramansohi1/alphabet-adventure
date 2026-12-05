@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
 const KEY = 'alphabet-adventure-v1';
-let saved = { completed:[], sound:true, animations:!matchMedia('(prefers-reduced-motion: reduce)').matches, difficulty:'gentle', hand:'right',lines:true,accent:'en-US',voice:'' };
+let saved = { completed:[], sound:true, music:true, animations:!matchMedia('(prefers-reduced-motion: reduce)').matches, difficulty:'gentle', hand:'right',lines:true,accent:'en-US',voice:'' };
 let storageOK = true;
 try { const previous=JSON.parse(localStorage.getItem(KEY)); if(previous && typeof previous==='object') {
  saved.completed=Array.isArray(previous.completed)?previous.completed.filter(x=>/^(upper|lower):[A-Z]$/.test(x)):[];
@@ -33,7 +33,8 @@ function say(text, after, failed){
  cancelVoices();const generation=speechGeneration;
  function speakAttempt(retried=false){
   if(generation!==speechGeneration)return;
-  const u=new SpeechSynthesisUtterance(text),voice=selectedVoice();let settled=false;
+  const spokenText=text.replace(/Find the grapes\./g,'Find the bunch of grapes.').replace(/is for grapes\./g,'is for a bunch of grapes.');
+  const u=new SpeechSynthesisUtterance(spokenText),voice=selectedVoice();let settled=false;
   if(voice)u.voice=voice;u.lang=voice?.lang||'en-US';u.rate=.80;u.pitch=1;fillVoices();
   if(after)u.onend=()=>{if(!settled&&generation===speechGeneration){settled=true;after();}};
   u.onerror=e=>{
@@ -53,11 +54,11 @@ function describe(introduction=""){
  announcedExamples[current]=LETTERS[current].word;
  const guide=()=>{
   if(drawing||finished||demoRunning)return;
-  say(guideMode==='pencil'&&saved.pencilDirections!==false?pencilDirectionText():'Start at the glowing dot.');
+  if(guideMode!=='pencil')say('Start at the glowing dot.');
  };
  // Isolate A from the sentence so voices pronounce the letter, not the article.
- if(current==='A'){
-  say(introduction+'A.',()=>{
+ if(current==='A'||current==='E'){
+  say(introduction+current+'.',()=>{
    if(drawing||finished||demoRunning)return;
    say('is for '+LETTERS[current].word+'.',guide);
   });
@@ -129,7 +130,7 @@ board.addEventListener('pointermove',e=>{
 });
 function release(e){if(e.pointerId!==activePointer)return;if(guideMode!=='pencil'&&e.type==='pointerup'&&drawing&&!finished){const p=coords(e);if(p)traceTouchPoint(p);}if(guideMode==='pencil'&&e.type==='pointerup'&&pencilLive&&drawing){const p=coords(e);if(p&&lastPoint&&distance(p,lastPoint)<=100){recordPencilShape(p);pencilPoint(p);}}$('touch-feedback').setAttribute('visibility','hidden');if(guideMode==='pencil')finishPencilShape(e.type);finishPencilTry(e.type);pauseObservation();pencilPath=null;activePointer=null;drawing=false;lastPoint=null;document.body.classList.toggle('is-tracing',false);if(retryPending)return;if(!finished&&!demoRunning){if(guideMode==='pencil'){if(e.type==='pointerup')advancePencilCoaching();updatePencilFeedback();schedulePencilPause();return;}markStart();$('instruction').textContent=progress?'Keep going from the glowing dot':`Start at the glowing dot · stroke ${stroke+1}`;}}
 board.addEventListener('pointerup',release);board.addEventListener('pointercancel',release);board.addEventListener('lostpointercapture',release);
-function stopDemo(){if(typeof cancelPencilAuto==='function'){cancelPencilAuto();$('stop-pencil-watch').hidden=true;}clearTimeout(demoSpeechTimer);cancelVoices();$('watch-caption').hidden=true;$('start-marker').setAttribute('visibility','visible');demoToken++;cancelAnimationFrame(demoFrame);demoRunning=false;$('demo-dot').setAttribute('visibility','hidden');$('demo').disabled=false;}
+function stopDemo(){hideWritingBuddy();if(typeof cancelPencilAuto==='function'){cancelPencilAuto();$('stop-pencil-watch').hidden=true;}clearTimeout(demoSpeechTimer);cancelVoices();$('watch-caption').hidden=true;$('start-marker').setAttribute('visibility','visible');demoToken++;cancelAnimationFrame(demoFrame);demoRunning=false;$('demo-dot').setAttribute('visibility','hidden');$('demo').disabled=false;}
 $('letters-prev').onclick=()=>updateAlphabet(Math.max(0,alphabetPage-1));$('letters-next').onclick=()=>updateAlphabet(Math.min(4,alphabetPage+1));
 $('demo').onclick=()=>{unlockAudio();showDemo();};$('retry').onclick=()=>{unlockAudio();if(guideMode==='pencil'&&pencilStrokes.length){openNextPencilAttempt();return;}render();say(guideMode==='pencil'?'Let’s draw '+spokenLetter(current)+'.':'Let’s try again. Start at the glowing dot.');};$('again').onclick=()=>{render();describe();};$('next').onclick=nextAdventureLetter;$('reward-animal').onclick=()=>{unlockAudio();nextAdventureLetter();};
 for(const c of ['upper','lower'])$(c).onclick=()=>{adventure=null;refreshAdventure();letterCase=c;render();describe();};

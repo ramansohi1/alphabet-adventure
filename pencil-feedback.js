@@ -70,9 +70,9 @@ function showPencilRepairDemo(plan){
  const finish=()=>{if(!moved||!spoken||ended||token!==demoToken)return;ended=true;stopDemo();showPencilMessage('Your turn! Follow blue 1 to 2.');$('instruction').textContent='Your turn! Add the blue part.';say('Your turn! Add the blue part.');drawPencilRepair(plan);};
  const cue=WATCH_SCRIPTS[current][letterCase][plan.part];
  const text=`Try this part. ${cue} Finish ${pencilLinePosition(points.at(-1))}.`;
- dot.setAttribute('visibility','visible');dot.setAttribute('cx',points[0].x);dot.setAttribute('cy',points[0].y);
+ dot.setAttribute('visibility','visible');dot.setAttribute('cx',points[0].x);dot.setAttribute('cy',points[0].y);moveWritingBuddy(points[0].x,points[0].y);
  narrateDemo(text,token,()=>{spoken=true;finish();});
- const frame=t=>{if(token!==demoToken)return;if(time===null)time=t;const f=Math.min(1,(t-time)/duration),travel=total*f;let i=1;while(i<lengths.length-1&&lengths[i]<travel)i++;const a=points[Math.max(0,i-1)],b=points[Math.min(i,points.length-1)],span=(lengths[i]||0)-(lengths[i-1]||0),u=span?(travel-lengths[i-1])/span:0;dot.setAttribute('cx',a.x+(b.x-a.x)*u);dot.setAttribute('cy',a.y+(b.y-a.y)*u);line.setAttribute('stroke-dashoffset',total*(1-f));if(f===1){moved=true;finish();}else demoFrame=requestAnimationFrame(frame);};demoFrame=requestAnimationFrame(frame);
+ const frame=t=>{if(token!==demoToken)return;if(time===null)time=t;const f=Math.min(1,(t-time)/duration),travel=total*f;let i=1;while(i<lengths.length-1&&lengths[i]<travel)i++;const a=points[Math.max(0,i-1)],b=points[Math.min(i,points.length-1)],span=(lengths[i]||0)-(lengths[i-1]||0),u=span?(travel-lengths[i-1])/span:0;dot.setAttribute('cx',a.x+(b.x-a.x)*u);dot.setAttribute('cy',a.y+(b.y-a.y)*u);moveWritingBuddy(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u);line.setAttribute('stroke-dashoffset',total*(1-f));if(f===1){moved=true;finish();}else demoFrame=requestAnimationFrame(frame);};demoFrame=requestAnimationFrame(frame);
 }
 function undoPencilGesture(){
  if(guideMode!=='pencil'||drawing||finished||!pencilStrokes.length)return;

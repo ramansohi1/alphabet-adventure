@@ -60,7 +60,7 @@ run("attempt=null;current='L';render();var fakeNow=100000;Date.now=()=>fakeNow;l
 
 const originalVoices=context.window.speechSynthesis.getVoices;context.window.speechSynthesis.getVoices=()=>[{name:'Other',lang:'en-US'},{name:'Sandy',lang:'en-GB'}];const beforeMissing=spoken.length;run('describe();');assert.equal(spoken.length,beforeMissing+1,'Another English voice speaks when Sandy US is absent');assert.equal(spoken.at(-1).voice.name,'Other');context.window.speechSynthesis.getVoices=originalVoices;run('describe();');assert.equal(spoken.at(-1).voice.name,'Sandy');assert.equal(spoken.at(-1).voice.lang,'en-US');
 run("current='A';render();setGuide('pencil');attempt=null;");event('pointerdown',{x:40,y:230});event('pointermove',{x:70,y:250});event('pointerup',{x:70,y:250});assert.ok(get('letter-paths').children.some(e=>e.attrs.class==='pencil-ink'&&e.attrs.d.includes('40')));assert.equal(run('progress'),0);assert.ok(run('attempt.samples>0'),'Pencil records movement anywhere on the paper');
-run('helpCurrentStroke();');assert.equal(run('demoRunning'),false,'Hint keeps control with child');run('showDemo();');assert.equal(run('demoRunning'),true,'Watch runs full letter demonstration');run('stopDemo();');assert.equal(get('alphabet').children.length,26,'All letters live in one tray');
+run('helpCurrentStroke();');assert.equal(run('demoRunning'),true,'Requested Help demonstrates the current Pencil part');run('showDemo();');assert.equal(run('demoRunning'),true,'Watch runs full letter demonstration');run('stopDemo();');assert.equal(get('alphabet').children.length,26,'All letters live in one tray');
 const stat=run('dashboardStats([{samples:10,onLine:8,completed:true,activeMs:1500,helps:1},{samples:10,onLine:4,completed:false,activeMs:500,helps:2}])');assert.equal(stat.accuracy,60);assert.equal(stat.finished,1);assert.equal(stat.seconds,2);assert.equal(stat.help,3);run('observations=[];drawDashboard();');assert.ok(get('progress-dashboard').children.some(x=>x.className==='chart-empty'));console.log('PASS: automatic English speech, free pencil exploration, distinct hint/watch, continuous tray and chart aggregation.');
 for(const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')for(const kind of ['upper','lower']){assert.equal(run(`WATCH_SCRIPTS.${letter}.${kind}.length`),run(`LETTERS.${letter}.${kind}.length`));assert.ok(run(`WATCH_SCRIPTS.${letter}.${kind}.every(s=>s.split(/\s+/).length<=7)`));}
 let anim,scheduled=new Map(),timerId=0;context.requestAnimationFrame=fn=>{anim=fn;return 1;};context.cancelAnimationFrame=()=>{anim=null;};context.setTimeout=(fn,ms)=>{scheduled.set(++timerId,{fn,ms});return timerId;};context.clearTimeout=id=>scheduled.delete(id);
@@ -185,7 +185,7 @@ console.log('PASS: same-prompt fallback, bounded failures, stale callback preven
 // Introductions name the letter, without listing the picture vocabulary.
 for(const l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){
  run(`current='${l}';saved.sound=true;render();describe();`);
- assert.equal(spoken.at(-1).text,run("current==='A'?'A.':spokenLetter(current)+' is for '+LETTERS[current].word+'.'"));
+ assert.equal(spoken.at(-1).text,run("['A','E'].includes(current)?current+'.':spokenLetter(current)+' is for '+LETTERS[current].word+'.'"));
  assert.equal(run('letterExamples().length'),3);
 }
 for(const l of ['B','H']){
@@ -394,7 +394,7 @@ for(const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){
  run(`current='${letter}';letterCase='upper';render();saved.sound=true;describe();finished=true;`);
  for(let n=0;n<4;n++){
   run('startPictureGame();');assert.notEqual(run('pictureGame.items[pictureGame.target].word'),run('announcedExamples[current]'));
-  assert.equal(spoken.at(-1).text,run("'Find the '+pictureGame.items[pictureGame.target].word+'.'"));
+  assert.equal(spoken.at(-1).text,run("'Find the '+(pictureGame.items[pictureGame.target].word==='grapes'?'bunch of grapes':pictureGame.items[pictureGame.target].word)+'.'"));
  }
  run('announcedExamples[current]=letterExamples()[1].word;startPictureGame();');
  assert.notEqual(run('pictureGame.items[pictureGame.target].word'),run('announcedExamples[current]'));
@@ -424,3 +424,34 @@ run('applyHandwritingSettings();');const landscape=get('line-landscape').childre
 assert.ok(landscape.some(el=>el.attrs.class==='guide-plane'&&Number(el.attrs['font-size'])>=40));
 assert.ok(landscape.some(el=>el.attrs.class==='guide-grass'));assert.ok(landscape.some(el=>el.attrs.class==='guide-worm'));
 console.log('PASS: speech-completion gated fresh pages, stalled speech fallback, stale callbacks, letter-aligned star rewards, no attempt previews and larger scenery.');
+
+// New coaching stays presentation-only, and leaves the child's drawing untouched.
+run("current='F';letterCase='upper';setGuide('pencil');saved.sound=false;render();");
+manualStroke([{x:200,y:100},{x:202,y:160}]);
+const buddyInk=run('JSON.stringify(pencilStrokes)');
+run('helpCurrentStroke();');assert.equal(run('demoRunning'),true);
+assert.equal(get('writing-buddy').attrs.visibility,'visible');
+assert.ok(get('writing-buddy').children.length>=8,'Original winged marker is assembled');
+anim(0);anim(100000);
+const tipEnd=run('paths[pencilTip].getPointAtLength(paths[pencilTip].getTotalLength())');
+assert.equal(get('writing-buddy').attrs.transform,`translate(${tipEnd.x} ${tipEnd.y}) scale(.7)`,'Marker nib ends exactly on the demonstrated stroke');
+assert.equal(run('JSON.stringify(pencilStrokes)'),buddyInk,'Buddy never draws recognition ink');
+run('stopDemo();');assert.equal(get('writing-buddy').attrs.visibility,'hidden');
+run('showDemo(false,true);');anim(0);anim(100000);
+assert.ok([...scheduled.values()].some(job=>job.ms===200),'Three-try guidance has a shorter stroke transition');
+run("stopDemo();saved.sound=true;current='E';render();describe();");
+assert.equal(spoken.at(-1).text,'E.');spoken.at(-1).onend();assert.equal(spoken.at(-1).text,'is for elephant.');
+const quietCount=spoken.length;spoken.at(-1).onend();assert.equal(spoken.length,quietCount,'Pencil gives child a chance without spoken directions');
+run("say('Find the grapes.');");assert.equal(spoken.at(-1).text,'Find the bunch of grapes.');
+run("saved.sound=false;current='A';finished=true;startPictureGame();choosePicture(pictureGame.target);solvedRounds=2;finishPictureRound(pictureGame);");
+assert.equal(get('silly-break').hidden,false);assert.equal(get('silly-picture').textContent,'🦆');
+const playTimer=scheduled.get(run('sillyTimer'));const beforeRound=run('solvedRounds');run('finishPictureRound(pictureGame)');assert.equal(run('solvedRounds'),beforeRound,'Duplicate taps do not count extra rounds');
+run("current='B';render();");playTimer.fn();assert.equal(run('current'),'B','Old play break cannot change a new letter');assert.equal(get('silly-break').hidden,true);
+run("finished=true;startPictureGame();choosePicture(pictureGame.target);solvedRounds=5;finishPictureRound(pictureGame);");
+assert.equal(get('silly-break').hidden,false);get('silly-next').onclick();assert.equal(get('silly-break').hidden,true,'Child can skip a play break');
+console.log('PASS: winged marker path alignment, ink isolation, cancellation, quicker demo, quiet Pencil intro, isolated E, contextual grapes, optional play break and stale/duplicate guards.');
+
+run("current='C';letterCase='upper';setGuide('trail');saved.sound=false;render();helpCurrentStroke();");
+assert.equal(run('demoRunning'),true);assert.equal(get('writing-buddy').attrs.visibility,'visible');
+assert.equal(run('progress'),0,'Crayon Help cannot earn tracing progress');run('stopDemo();');
+console.log('PASS: Crayon Help uses the same character without awarding progress.');

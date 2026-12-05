@@ -25,8 +25,26 @@ function revealWatchGuide(index,fraction){
  guide.setAttribute('visibility','visible');
  guide.setAttribute('stroke-dashoffset',paths[index].getTotalLength()*(1-fraction));
 }
-function showDemo(onlyCurrent=false){pausePencilRecognition();cancelPencilPause();clearPencilCue();if(finished&&guideMode!=='pencil')render();stopDemo();prepareWatchGuide();if(finished)$('celebrate').hidden=true;pauseObservation();document.body.classList.toggle('is-tracing',false);activePointer=null;drawing=false;lastPoint=null;demoRunning=true;if(typeof initPencilFeedback==='function')$('stop-pencil-watch').hidden=guideMode!=='pencil';$('demo').disabled=true;$('start-marker').setAttribute('visibility','hidden');const token=demoToken,dot=$('demo-dot');const first=onlyCurrent?stroke:0,end=onlyCurrent?stroke+1:paths.length;const scripts=WATCH_SCRIPTS[current][letterCase];
- function startStroke(i){if(token!==demoToken)return;if(i>=end){stopDemo();markStart();if(guideMode==='pencil')drawPencilDirections(pencilTip);$('instruction').textContent='Your turn!';say('Your turn!');schedulePencilPause();if(finished)$('celebrate').hidden=false;return;}let speechDone=false,movementDone=false,advanced=false,startTime=null;const path=paths[i],len=path.getTotalLength(),text=demoInstruction(i);const voiced=saved.sound&&!!window.speechSynthesis;const duration=Math.max(len<5?650:1800,len*7,voiced?text.split(/\s+/).length*430:0);const next=()=>{if(token===demoToken&&speechDone&&movementDone&&!advanced){advanced=true;demoSpeechTimer=setTimeout(()=>startStroke(i+1),450);}};if(guideMode==='pencil')drawPencilDirections(i);const p=path.getPointAtLength(0);dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);dot.setAttribute('visibility','visible');paths.forEach((p,n)=>p.classList.toggle('active-track',n===i));narrateDemo(text,token,()=>{speechDone=true;next();});
- function frame(t){if(token!==demoToken)return;if(startTime===null)startTime=t;const fraction=Math.min(1,(t-startTime)/duration),p=path.getPointAtLength(len*fraction);revealWatchGuide(i,fraction);dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);if(fraction===1){movementDone=true;next();}else demoFrame=requestAnimationFrame(frame);}demoFrame=requestAnimationFrame(frame);}
- narrateDemo(`Watch how to write ${letterCase==='lower'?'little':'capital'} ${spokenLetter(current)}.`,token,()=>startStroke(first));}
+function showDemo(onlyCurrent=false,quick=false){pausePencilRecognition();cancelPencilPause();clearPencilCue();if(finished&&guideMode!=='pencil')render();stopDemo();prepareWatchGuide();if(finished)$('celebrate').hidden=true;pauseObservation();document.body.classList.toggle('is-tracing',false);activePointer=null;drawing=false;lastPoint=null;demoRunning=true;if(typeof initPencilFeedback==='function')$('stop-pencil-watch').hidden=guideMode!=='pencil';$('demo').disabled=true;$('start-marker').setAttribute('visibility','hidden');const token=demoToken,dot=$('demo-dot');const first=onlyCurrent?(guideMode==='pencil'?Math.min(pencilTip,paths.length-1):stroke):0,end=onlyCurrent?first+1:paths.length;const scripts=WATCH_SCRIPTS[current][letterCase];
+ function startStroke(i){if(token!==demoToken)return;if(i>=end){stopDemo();markStart();if(guideMode==='pencil')drawPencilDirections(pencilTip);$('instruction').textContent='Your turn!';say('Your turn!');schedulePencilPause();if(finished)$('celebrate').hidden=false;return;}let speechDone=false,movementDone=false,advanced=false,startTime=null;const path=paths[i],len=path.getTotalLength(),text=quick?scripts[i]:demoInstruction(i);const voiced=saved.sound&&!!window.speechSynthesis;const duration=Math.max(len<5?650:(quick?1000:1800),len*(quick?4:7),voiced?text.split(/\s+/).length*430:0);const next=()=>{if(token===demoToken&&speechDone&&movementDone&&!advanced){advanced=true;demoSpeechTimer=setTimeout(()=>startStroke(i+1),quick?200:450);}};if(guideMode==='pencil')drawPencilDirections(i);const p=path.getPointAtLength(0);dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);moveWritingBuddy(p.x,p.y);dot.setAttribute('visibility','visible');paths.forEach((p,n)=>p.classList.toggle('active-track',n===i));narrateDemo(text,token,()=>{speechDone=true;next();});
+ function frame(t){if(token!==demoToken)return;if(startTime===null)startTime=t;const fraction=Math.min(1,(t-startTime)/duration),p=path.getPointAtLength(len*fraction);revealWatchGuide(i,fraction);dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);moveWritingBuddy(p.x,p.y);if(fraction===1){movementDone=true;next();}else demoFrame=requestAnimationFrame(frame);}demoFrame=requestAnimationFrame(frame);}
+ narrateDemo(quick?'Watch me!':`Watch how to write ${letterCase==='lower'?'little':'capital'} ${spokenLetter(current)}.`,token,()=>startStroke(first));}
 
+
+
+// Original marker friend. The nib follows the same geometry as Watch, never ink.
+function moveWritingBuddy(x,y){
+ const host=$('writing-buddy');if(!host)return;
+ if(!host.children.length){
+  for(const side of [-1,1]){
+   const wing=svg('g',{class:'buddy-wing',style:'transform-origin:0px -35px'},host);
+   svg('ellipse',{cx:side*23,cy:-39,rx:22,ry:10,fill:'#c8f5fa',stroke:'#318ba2','stroke-width':2,transform:'rotate('+(side*25)+' '+side*23+' -39)'},wing);
+  }
+  svg('rect',{x:-12,y:-58,width:24,height:47,rx:10,fill:'#b790e8',stroke:'#69449a','stroke-width':2},host);
+  svg('path',{d:'M-8 -12 L0 0 L8 -12',fill:'#345a72',stroke:'#345a72','stroke-width':3},host);
+  for(const x of [-6,6]){svg('ellipse',{cx:x,cy:-42,rx:7,ry:9,fill:'white'},host);svg('circle',{cx:x+1,cy:-39,r:3,fill:'#25344c'},host);}
+  svg('path',{d:'M-5 -26 C-2 -20 2 -20 5 -26',fill:'none',stroke:'#4b3267','stroke-width':2,'stroke-linecap':'round'},host);
+ }
+ host.setAttribute('transform',`translate(${x} ${y}) scale(.7)`);host.setAttribute('visibility','visible');
+}
+function hideWritingBuddy(){const host=$('writing-buddy');if(host)host.setAttribute('visibility','hidden');}

@@ -84,5 +84,5 @@ function openNextPencilAttempt(){
  if(attempt){attempt.tryNumber=pencilAttemptNumber;attempt.inkColor=PENCIL_COLORS[pencilAttemptNumber-1];}
  if(guided){pencilAttemptNumber=1;}else pencilAttemptNumber++;
  render();drawPencilDirections(0);showPencilMessage('Your turn! Follow the dots.');
- if(guided)showDemo();
+ if(guided)showDemo(false,true);
 }

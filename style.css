@@ -201,3 +201,16 @@ body{background:linear-gradient(135deg,#dff3ff 0%,#fce5f1 52%,#ddf5e7 100%)}
 .celebrate.picture-game-active #reward-earned{order:-1}
 .celebrate.picture-game-active #reward-text{display:none}
 @media(prefers-reduced-motion:reduce){#line-landscape *{animation:none!important}}
+
+/* Writing tools belong to the header; the page stays devoted to handwriting. */
+.topbar>.case-switch{margin:0!important;flex:0 0 auto!important}
+.topbar>.practice-tools{margin:0;flex-shrink:0}
+.topbar>.practice-tools button{min-width:48px;min-height:48px}
+.pencil-guide .pencil-ink{stroke-width:5;vector-effect:non-scaling-stroke}
+.buddy-wing{animation:buddy-flutter .45s ease-in-out infinite alternate}
+@keyframes buddy-flutter{to{transform:scaleY(.65)}}
+.no-motion .buddy-wing{animation:none}
+@media(prefers-reduced-motion:reduce){.buddy-wing{animation:none}}
+@media(max-width:650px){.topbar{flex-wrap:wrap;justify-content:space-between;gap:4px;padding-left:10px;padding-right:10px}.topbar>.practice-tools button span{display:none}.topbar nav{margin-left:auto}.topbar>.practice-tools button{min-width:44px;padding:3px 6px}.topbar .brand{display:none}}
+
+#silly-break{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#d6f7ef,#eee1ff,#ffe0ed);border-radius:24px;padding:20px;text-align:center}#silly-break[hidden]{display:none}#silly-picture{font-size:90px;animation:buddy-bounce 1s ease-in-out infinite alternate}#silly-cue{font-size:22px}#silly-next{min-width:80px;min-height:64px;background:white;border-radius:22px;font-size:38px}@keyframes buddy-bounce{to{transform:translateY(-12px) rotate(5deg)}}.no-motion #silly-picture{animation:none}@media(prefers-reduced-motion:reduce){#silly-picture{animation:none}}

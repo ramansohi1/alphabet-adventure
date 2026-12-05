@@ -23,9 +23,9 @@ function setPicture(host,item){
 
 let pictureGame=null,pictureNextTimer=null,rewardQuizTimer=null;
 function cancelPictureNext(){clearTimeout(pictureNextTimer);pictureNextTimer=null;}
-function queuePictureNext(game,delay=1400){cancelPictureNext();pictureNextTimer=setTimeout(()=>{pictureNextTimer=null;if(pictureGame!==game||!game.solved||!finished||game.key!==letterCase+':'+current)return;if(document.hidden||document.querySelector?.('dialog[open]')){queuePictureNext(game,1000);return;}nextAdventureLetter();},delay);}
+function queuePictureNext(game,delay=1400){cancelPictureNext();pictureNextTimer=setTimeout(()=>{pictureNextTimer=null;if(pictureGame!==game||!game.solved||!finished||game.key!==letterCase+':'+current)return;if(document.hidden||document.querySelector?.('dialog[open]')){queuePictureNext(game,1000);return;}finishPictureRound(game);},delay);}
 const pictureTurns={};
-function resetPictureGame(){clearTimeout(rewardQuizTimer);rewardQuizTimer=null;cancelPictureNext();pictureGame=null;$('picture-game').hidden=true;$('celebrate').classList.toggle('picture-game-active',false);}
+function resetPictureGame(){clearTimeout(sillyTimer);sillyTimer=null;$('silly-break').hidden=true;clearTimeout(rewardQuizTimer);rewardQuizTimer=null;cancelPictureNext();pictureGame=null;$('picture-game').hidden=true;$('celebrate').classList.toggle('picture-game-active',false);}
 function startPictureGame(){
  cancelPictureNext();
  const key=letterCase+':'+current,items=letterExamples();
@@ -44,7 +44,7 @@ function startPictureGame(){
  });
  $('picture-game-prompt').textContent='Find the '+items[target].word+'.';
  $('picture-game-hear').onclick=()=>{unlockAudio();say($('picture-game-prompt').textContent);};
- $('picture-game-next').onclick=()=>{unlockAudio();nextAdventureLetter();};
+ $('picture-game-next').onclick=()=>{unlockAudio();if(pictureGame?.solved)finishPictureRound(pictureGame);else nextAdventureLetter();};
  say($('picture-game-prompt').textContent);
  $('picture-game-hear').focus({preventScroll:true});
 }
@@ -92,4 +92,20 @@ function drawPictureProgress(){
   panel.append(chartNode('p','chart-caption','First-choice matches on this device. Extra guesses are practice, not a handwriting score.'));
   $('progress-dashboard').append(panel);
  }catch{}
+}
+
+// A short, optional play break after three solved quizzes; session-only state.
+let solvedRounds=0,sillyTimer=null;
+const SILLY_BREAKS=[['🦆','Can you quack like a duck?'],['👐','Wiggle your fingers!'],['🦋','Flap your arms like wings!']];
+function finishPictureRound(game){
+ if(pictureGame!==game||!game.solved||game.departing||!finished)return;
+ game.departing=true;cancelPictureNext();solvedRounds++;
+ if(solvedRounds%3){nextAdventureLetter();return;}
+ const [emoji,cue]=SILLY_BREAKS[(solvedRounds/3-1)%SILLY_BREAKS.length];
+ const panel=$('silly-break');panel.hidden=false;$('silly-picture').textContent=emoji;$('silly-cue').textContent=cue;
+ const next=()=>{if(pictureGame!==game||!game.departing)return;if(document.hidden||document.querySelector?.('dialog[open]')){sillyTimer=setTimeout(next,1000);return;}clearTimeout(sillyTimer);panel.hidden=true;nextAdventureLetter();};
+ $('silly-next').onclick=()=>{unlockAudio();next();};
+ // Never record sound or score imitation. The arrow skips immediately.
+ say('Let’s be silly! '+cue);
+ sillyTimer=setTimeout(next,8500);
 }

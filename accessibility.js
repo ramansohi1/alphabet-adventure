@@ -1,5 +1,5 @@
 // Speak letter names explicitly so engines do not treat A as an article or I as a word.
-const LETTER_NAMES={A:'A',B:'Bee',C:'See',D:'Dee',E:'Ee',F:'Eff',G:'Jee',H:'Aitch',I:'Eye',J:'Jay',K:'Kay',L:'Ell',M:'Em',N:'En',O:'Oh',P:'Pee',Q:'Cue',R:'Ar',S:'Ess',T:'Tee',U:'You',V:'Vee',W:'Double you',X:'Ex',Y:'Why',Z:'Zee'};
+const LETTER_NAMES={A:'A',B:'Bee',C:'See',D:'Dee',E:'E',F:'Eff',G:'Jee',H:'Aitch',I:'Eye',J:'Jay',K:'Kay',L:'Ell',M:'Em',N:'En',O:'Oh',P:'Pee',Q:'Cue',R:'Ar',S:'Ess',T:'Tee',U:'You',V:'Vee',W:'Double you',X:'Ex',Y:'Why',Z:'Zee'};
 function spokenLetter(letter){return LETTER_NAMES[letter]||letter;}
 function englishVoices(){try{return window.speechSynthesis?.getVoices?.().filter(v=>/^en([-_]|$)/i.test(v.lang))||[];}catch{return [];}}
 const unavailableVoices=new Set();
