@@ -64,13 +64,13 @@ run('helpCurrentStroke();');assert.equal(run('demoRunning'),true,'Requested Help
 const stat=run('dashboardStats([{samples:10,onLine:8,completed:true,activeMs:1500,helps:1},{samples:10,onLine:4,completed:false,activeMs:500,helps:2}])');assert.equal(stat.accuracy,60);assert.equal(stat.finished,1);assert.equal(stat.seconds,2);assert.equal(stat.help,3);run('observations=[];drawDashboard();');assert.ok(get('progress-dashboard').children.some(x=>x.className==='chart-empty'));console.log('PASS: automatic English speech, free pencil exploration, distinct hint/watch, continuous tray and chart aggregation.');
 for(const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')for(const kind of ['upper','lower']){assert.equal(run(`WATCH_SCRIPTS.${letter}.${kind}.length`),run(`LETTERS.${letter}.${kind}.length`));assert.ok(run(`WATCH_SCRIPTS.${letter}.${kind}.every(s=>s.split(/\s+/).length<=7)`));}
 let anim,scheduled=new Map(),timerId=0;context.requestAnimationFrame=fn=>{anim=fn;return 1;};context.cancelAnimationFrame=()=>{anim=null;};context.setTimeout=(fn,ms)=>{scheduled.set(++timerId,{fn,ms});return timerId;};context.clearTimeout=id=>scheduled.delete(id);
-function runPause(){const entry=[...scheduled.entries()].find(([,v])=>v.ms===450);assert.ok(entry,'Next stroke gets a pause');scheduled.delete(entry[0]);entry[1].fn();}
+function runPause(){const entry=[...scheduled.entries()].find(([,v])=>v.ms===250);assert.ok(entry,'Next stroke gets a pause');scheduled.delete(entry[0]);entry[1].fn();}
 for(const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')for(const kind of ['upper','lower']){scheduled.clear();run(`current='${letter}';letterCase='${kind}';saved.sound=true;render();showDemo();`);assert.match(spoken.at(-1).text,/Watch how to write/);spoken.at(-1).onend();const count=run('paths.length');for(let i=0;i<count;i++){assert.equal(spoken.at(-1).text,run(`demoInstruction(${i})`));const utterance=spoken.at(-1);anim(0);anim(100000);assert.equal(spoken.at(-1),utterance,'Animation waits for speech');utterance.onend();runPause();}assert.equal(run('demoRunning'),false);assert.equal(spoken.at(-1).text,'Your turn!');}
 run("current='A';letterCase='upper';render();showDemo();");const stale=spoken.at(-1),nBefore=spoken.length;run("current='B';render();");stale.onend();assert.equal(spoken.length,nBefore,'Canceled introduction cannot start old stroke');assert.equal(run('demoRunning'),false);
 run('showDemo();');spoken.at(-1).onerror();assert.equal(spoken.at(-1).text,run('demoInstruction(0)'),'Speech error does not trap introduction');run('stopDemo();');
 run('saved.sound=false;showDemo();');assert.equal(get('watch-caption').textContent,run('demoInstruction(0)'));assert.equal(typeof anim,'function');run('stopDemo();');console.log('PASS: all 52 narrated Watch lessons, per-stroke sequencing, cancellation, speech errors and muted captions.');
 run("saved.sound=false;current='L';letterCase='upper';setGuide('pencil');render();");for(let i=0;i<16;i++)traceStroke([{x:30,y:200},{x:60,y:210}]);assert.equal(run('pencilLocked'),true,'Page is bounded without erasing ink');assert.ok(run('pencilStrokes.length')>0);run('render()');assert.equal(run('pencilLocked'),false);run('render()');assert.equal(run('pencilLocked'),false);
-run('render();');event('pointerdown',{x:30,y:200});event('pointermove',{x:60,y:210});get('board').listeners.pointercancel({pointerId:1,type:'pointercancel'});assert.equal(run('pencilMisses'),0,'Canceled touch is not a failed try');run('render();');for(const points of run('samples.map(p=>p.map(q=>({x:q.x,y:q.y})))'))traceStroke(points);assert.equal(run('finished'),false,'Lift alone does not award success');run('assessPencilShape()');assert.equal(run('finished'),true);assert.ok([...scheduled.values()].some(v=>v.ms===900),'Finished work remains visible for 0.9 seconds');
+run('render();');event('pointerdown',{x:30,y:200});event('pointermove',{x:60,y:210});get('board').listeners.pointercancel({pointerId:1,type:'pointercancel'});assert.equal(run('pencilMisses'),0,'Canceled touch is not a failed try');run('render();');for(const points of run('samples.map(p=>p.map(q=>({x:q.x,y:q.y})))'))traceStroke(points);assert.equal(run('finished'),false,'Lift alone does not award success');run('assessPencilShape()');assert.equal(run('finished'),true);assert.ok([...scheduled.values()].some(v=>v.ms===650),'Finished work remains visible for 0.65 seconds');
 console.log('PASS: bounded pencil page, explicit new page, cancellation exemption and delayed reward.');
 
 run('saved.sound=true;unavailableVoices.clear();');context.window.speechSynthesis.getVoices=()=>[];run('describe();');assert.equal(spoken.at(-1).voice,undefined);assert.equal(spoken.at(-1).lang,'en-US');assert.ok(spoken.at(-1).text==='A.'||spoken.at(-1).text.includes(' is for '),'An initially empty voice list still requests speech');
@@ -412,7 +412,7 @@ console.log('PASS: three colored pages, separate recognition ink, preview cleanu
 // Fresh-page speech completes before render cancels the speech queue.
 run("stopDemo();current='F';letterCase='upper';setGuide('pencil');saved.sound=true;render();queuePencilRestart();");
 const freshSpeech=spoken.at(-1);assert.equal(freshSpeech.text,'Fresh paper. Let’s try again.');
-fireFreshPage();assert.equal(run('retryPending'),true,'1.5 seconds cannot cut off the spoken prompt');
+fireFreshPage();assert.equal(run('retryPending'),true,'The minimum delay cannot cut off the spoken prompt');
 freshSpeech.onend();fireFreshPage();assert.equal(run('retryPending'),false,'Complete speech allows fresh page');
 run('queuePencilRestart();');const stuckSpeech=scheduled.get(run('retrySpeechTimer'));assert.equal(stuckSpeech.ms,10000);stuckSpeech.fn();fireFreshPage();assert.equal(run('retryPending'),false,'Missing speech callback has bounded fallback');
 run('queuePencilRestart();');const oldFreshSpeech=spoken.at(-1);run("current='C';render();");oldFreshSpeech.onend();assert.equal(run('retryPending'),false,'Old voice callback cannot restart another letter');
@@ -474,3 +474,22 @@ run('saved.sound=false;startTargetPractice();');assert.equal(run('saved.sound'),
 run("saved.sound=true;finished=true;startPictureGame();choosePicture(pictureGame.target);");assert.equal(scheduled.get(run('pictureNextTimer')).ms,2200,'Missing quiz speech callback has short fallback');spoken.at(-1).onend();assert.equal(scheduled.get(run('pictureNextTimer')).ms,350,'Quiz proceeds promptly after short praise');
 context.window.speechSynthesis.cancel=previousCancel;
 console.log('PASS: interrupted audio recovery, bounded speech, single cancellation, music ducking, Practice audio preferences and faster quiz transitions.');
+
+// Screen-transition timing budgets and tablet interruptions.
+run("stopTargetPractice();stopDemo();current='L';letterCase='upper';setGuide('trail');saved.sound=false;render();");
+for(const pts of run('samples'))traceStroke(pts);
+let revealJob=scheduled.get(run('celebrationTimer'));assert.equal(revealJob.ms,650);
+run('activePointer=44;');revealJob.fn();assert.equal(get('celebrate').hidden,true,'No overlay beneath a held finger');
+run('activePointer=null;');context.document.hidden=true;scheduled.get(run('celebrationTimer')).fn();assert.equal(get('celebrate').hidden,true,'Background tab does not advance');
+context.document.hidden=false;scheduled.get(run('celebrationTimer')).fn();assert.equal(get('celebrate').hidden,false);
+assert.equal(scheduled.get(run('rewardQuizTimer')).ms,500,'Reward-to-quiz budget is half a second');
+context.document.hidden=true;scheduled.get(run('rewardQuizTimer')).fn();assert.equal(run('pictureGame'),null,'Quiz waits while iPad tab is hidden');
+context.document.hidden=false;scheduled.get(run('rewardQuizTimer')).fn();assert.ok(run('pictureGame'));
+run('choosePicture(pictureGame.target);');assert.equal(scheduled.get(run('pictureNextTimer')).ms,500,'Muted quiz has no speech delay');
+run('solvedRounds=2;finishPictureRound(pictureGame);');assert.equal(scheduled.get(run('sillyTimer')).ms,3000,'Muted silly break is three seconds and skippable');
+run("render();saved.sound=true;finished=true;startPictureGame();choosePicture(pictureGame.target);solvedRounds=5;finishPictureRound(pictureGame);");
+assert.equal(scheduled.get(run('sillyTimer')).ms,6500);spoken.at(-1).onend();assert.equal(scheduled.get(run('sillyTimer')).ms,1500,'Spoken play break leaves time to imitate after the cue');
+const lateBreak=spoken.at(-1);run("current='C';render();");lateBreak.onend();assert.equal(run('sillyTimer'),null,'Old narration cannot revive a break');
+run("setGuide('pencil');saved.sound=false;queuePencilRestart();");assert.equal(scheduled.get(run('retryTimer')).ms,900,'Muted fresh-page delay is under one second');
+run('clearPencilRetries();');
+console.log('PASS: transition budgets, held touch/background guards, muted/spoken breaks, stale callbacks and fresh-page timing.');

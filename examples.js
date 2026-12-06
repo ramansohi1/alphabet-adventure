@@ -80,7 +80,7 @@ function recordPictureResult(game){
 function showRewardThenQuiz(){
  const key=letterCase+':'+current;
  clearTimeout(rewardQuizTimer);
- rewardQuizTimer=setTimeout(()=>{rewardQuizTimer=null;if(finished&&key===letterCase+':'+current)startPictureGame();},1000);
+ const show=()=>{rewardQuizTimer=null;if(!finished||key!==letterCase+':'+current)return;if(document.hidden||document.querySelector?.('dialog[open]')){rewardQuizTimer=setTimeout(show,200);return;}startPictureGame();};rewardQuizTimer=setTimeout(show,500);
 }
 
 function drawPictureProgress(){
@@ -106,6 +106,7 @@ function finishPictureRound(game){
  const next=()=>{if(pictureGame!==game||!game.departing)return;if(document.hidden||document.querySelector?.('dialog[open]')){sillyTimer=setTimeout(next,1000);return;}clearTimeout(sillyTimer);panel.hidden=true;nextAdventureLetter();};
  $('silly-next').onclick=()=>{unlockAudio();next();};
  // Never record sound or score imitation. The arrow skips immediately.
- say('Let’s be silly! '+cue);
- sillyTimer=setTimeout(next,8500);
+ sillyTimer=setTimeout(next,saved.sound?6500:3000);
+ const finishCue=()=>{if(pictureGame!==game||panel.hidden)return;clearTimeout(sillyTimer);sillyTimer=setTimeout(next,1500);};
+ say('Let’s be silly! '+cue,finishCue,finishCue);
 }

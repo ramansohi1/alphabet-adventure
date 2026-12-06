@@ -55,7 +55,7 @@ function coachPencilRepair(){
   pencilAutoTopics.add(topic);
   if(attempt?.coaching)attempt.coaching.autoDemos++;
   if(plan.focus==='missing')showPencilRepairDemo(plan);else showDemo();
- },900);
+ },450);
 }
 function showPencilRepairDemo(plan){
  if(!plan.target[plan.part]?.length){showDemo();return;}
