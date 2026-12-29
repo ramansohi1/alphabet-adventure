@@ -6,7 +6,7 @@ let saved = { completed:[], sound:true, music:true, animations:!matchMedia('(pre
 let storageOK = true;
 try { const previous=JSON.parse(learnerStore.getItem(KEY)); if(previous && typeof previous==='object') {
  saved.completed=Array.isArray(previous.completed)?previous.completed.filter(x=>/^(upper|lower):[A-Z]$/.test(x)):[];
- for(const k of ['sound','animations','music','adaptive','pencilDirections','autoPencil']) if(typeof previous[k]==='boolean') saved[k]=previous[k];
+ for(const k of ['sound','animations','music','adaptive','childFirst','pencilDirections','autoPencil']) if(typeof previous[k]==='boolean') saved[k]=previous[k];
  if(['left','right'].includes(previous.hand))saved.hand=previous.hand;
  if(typeof previous.lines==='boolean')saved.lines=previous.lines;
  if(['en-US','en-GB'].includes(previous.accent))saved.accent=previous.accent;

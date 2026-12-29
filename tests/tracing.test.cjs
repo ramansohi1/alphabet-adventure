@@ -520,10 +520,21 @@ console.log('PASS: transition budgets, held touch/background guards, muted/spoke
      const job=[...scheduled.entries()].reverse().find(([,v])=>v.ms===ms);
      assert.ok(job);scheduled.delete(job[0]);job[1].fn();
    }
-   assert.equal(get('word-clue').textContent,w);
+   const shared=get('shared-line'),cloud=get('picture-cloud');
+   const focus=shared.children.filter(b=>b.className==='my-word');
+   assert.equal(focus.length,1);
+   assert.equal(focus[0].textContent.replace(/[^a-z]/g,''),w);
+   assert.equal(cloud.hidden,false);
    assert.equal(get('scene-word-picture').textContent,pic);
    assert.equal(get('word-tiles').children.length,0);
-   advanceTask(2900);
+   if(i%3===0)advanceTask(1400);
+   if(i%3===1)cloud.onclick();
+   if(i%3===2){
+     cloud.onpointerdown({pointerId:1,clientX:10,clientY:10});
+     cloud.onpointermove({pointerId:1,clientX:57,clientY:10});
+   }
+   assert.equal(cloud.hidden,true);
+   if(i===0){focus[0].onclick();advanceTask(4400);}else advanceTask(2100);
    if(i%3===2){
      const answer=[pic,w[0],w[1]][Math.floor(i/3)%3];
      const buttons=get('word-tiles').children;
@@ -539,5 +550,8 @@ console.log('PASS: transition budgets, held touch/background guards, muted/spoke
    assert.equal(get('words-slide').hidden,false);
    assert.equal(JSON.parse(storage.get('alphabet-reading-v1')).length,i+1+Math.floor((i+1)/3));
  }
+ get('words').close();get('words').onclose();run('window.beginReadingLesson()');
+ assert.equal(pad.attrs['aria-label'],'cat');
+ console.log('PASS: shared sentences, touch reveal, automatic reveal and next lesson.');
  console.log('PASS: 12 integrated lessons, full-size letters, wrong answers, duplicate taps and separate scores.');
 }

@@ -319,3 +319,19 @@ body.writing-word #lesson-strip{display:flex!important;width:100%;align-items:ce
 #lab-report canvas{display:block;margin:8px auto;background:white;border-radius:16px;max-width:100%}
 #welcome #lab-clear{color:#943456}
 #welcome:has(.lab-controls[open]){overflow-y:auto;touch-action:pan-y}
+
+/* Read the highlighted word together, then uncover the moving picture. */
+#words #picture-cloud{position:absolute;inset:0;z-index:5;width:100%;height:100%;border-radius:inherit;touch-action:none;overflow:hidden;background:linear-gradient(145deg,#b8eaff,#dcd0ff);color:#54347d}
+#words #picture-cloud[hidden],#shared-line[hidden]{display:none!important}
+#words #picture-cloud span{position:static;font-size:clamp(80px,19vh,172px);filter:drop-shadow(0 6px 0 #968bd855)}
+#picture-cloud b{position:absolute;top:50%;left:50%;transform:translate(-50%,-36%);font-size:clamp(24px,5vh,48px);white-space:nowrap}
+#word-scene.waiting #scene-word-picture{visibility:hidden}
+#shared-line{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;padding:6px 0}
+#words #shared-line button{width:auto;height:auto;min-height:46px;padding:3px 6px;font:700 clamp(20px,5vw,50px)/1.2 var(--round);border-radius:14px;color:#392f54;background:transparent}
+#words #shared-line .my-word{background:#693da7;color:white;box-shadow:0 4px #452377}
+#words #shared-line button:active{background:#ffe7a8;color:#482970}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.no-motion) #picture-cloud b{animation:uncoverHint 1.2s ease-in-out}
+ @keyframes uncoverHint{30%{transform:translate(-85%,-36%)}70%{transform:translate(-15%,-36%)}}
+}
+@media(max-height:440px){#words #shared-line button{font-size:22px;min-height:40px}#shared-line{padding:0}}

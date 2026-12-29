@@ -42,6 +42,10 @@
      line(label+' · '+hits+' / '+rows.length+' on first choice');
      if(rows.length){const bar=document.createElement('progress');bar.max=rows.length;bar.value=hits;bar.setAttribute('aria-label',label);box.append(bar);}
    }
+   const learned=new Set(history.filter(r=>r.skill==='trace').map(r=>r.word));
+   line('Words to read together · '+learned.size+' of '+deck.length);
+   if(learned.size)line([...learned].join(' · '));
+   line('Read the sentence together. Pause at the purple word for your child. Tap it to hear the sounds or tap the speaker for the full sentence.');
    const review=deck.filter(([w])=>needs(w)).map(d=>d[0]);
    line(review.length?'Revisit: '+review.join(', '):'No words flagged for review.');
    line('First choices can include listening help. These activities do not score pronunciation or independent reading. Slide together and say each sound, then blend the word.');
@@ -80,7 +84,7 @@
    const b=document.createElement('button');b.textContent=text;b.setAttribute('aria-label',label);b.onclick=click;parent.append(b);return b;
  }
  function screen(name,n){
-   $('word-scene').hidden=name!=='reward';
+   clearPage();scene.hidden=name!=='reward';
    $('words-next').setAttribute('aria-label','Next word');$('words-next').textContent='➜';
    quiet();mic.hidden=true;phase=name;route(n);mistake=false;task.hidden=false;pad.hidden=true;slider.hidden=true;
    pad.style.display='none';tiles.replaceChildren();clue.replaceChildren();status.textContent='';
@@ -134,15 +138,58 @@
  let completedWords=0;
  const scenes=[
    ['pounce','The cat jumps!'],['rise','The sun comes up.'],['pounce','The dog runs.'],
-   ['float','The hat flies!'],['float','A map shows the way.'],['rock','A warm cup.'],
-   ['rock','Time for bed.'],['pounce','The fox jumps!'],['drive','The bus rolls by.'],
+   ['float','The hat flies!'],['float','A map shows the way.'],['rock','My cup is warm.'],
+   ['rock','I hop into bed.'],['pounce','The fox jumps!'],['drive','The bus rolls by.'],
    ['pounce','The hen hops.'],['drive','The rat runs.'],['rock','The pot bubbles.']
  ];
+ // A shared sentence reuses the writing reward. No extra question or required tap.
+ const cover=$('picture-cloud'),sentence=$('shared-line'),scene=$('word-scene');
+ let afterPage=null,swipe=null;
+ function clearPage(){
+   swipe=null;afterPage=null;cover.hidden=true;sentence.hidden=true;scene.className='';
+ }
+ function revealPage(){
+   if(phase!=='reward'||!afterPage||cover.hidden)return;
+   cover.hidden=true;swipe=null;
+   scene.className=scenes[index][0];
+   later(afterPage,2100);
+ }
+ cover.onclick=revealPage;
+ cover.onpointerdown=e=>{
+   if(e.isPrimary===false||swipe)return;
+   swipe={id:e.pointerId,x:e.clientX,y:e.clientY};
+   cover.setPointerCapture?.(e.pointerId);
+ };
+ cover.onpointermove=e=>{
+   if(swipe?.id===e.pointerId&&Math.hypot(e.clientX-swipe.x,e.clientY-swipe.y)>22)revealPage();
+ };
+ cover.onpointerup=cover.onpointercancel=cover.onlostpointercapture=()=>{swipe=null;};
+ function revisitPage(){
+   if(phase!=='reward'||!afterPage)return;
+   revealPage();later(afterPage,4400);
+ }
+ function sharePage(line,next){
+   afterPage=next;
+   scene.className='waiting';
+   sentence.replaceChildren();sentence.hidden=false;cover.hidden=false;
+   const token=round;
+   for(const part of line.split(' ')){
+     const clean=part.toLowerCase().replace(/[^a-z]/g,'');
+     const focus=clean===word();
+     const button=tile(part,focus?'Sound out '+clean:'Hear '+clean,()=>{
+       if(token!==round||phase!=='reward')return;
+       revisitPage();quiet();unlockAudio();
+       if(focus){crossed=0;blend(3,true);}
+       else say(part);
+     },sentence);
+     if(focus)button.className='my-word';
+   }
+   later(revealPage,1400);
+ }
  function reward(){
    completedWords++;
-   screen('reward',3);art.textContent='⭐';clue.textContent=word();status.textContent='🌟';
-   const scene=$('word-scene'),[motion,line]=scenes[index];
-   scene.className=motion;
+   screen('reward',3);art.textContent='⭐';clue.textContent='';status.textContent='🌟';
+   const line=scenes[index][1];
    $('scene-word-picture').textContent=deck[index][1];
    chime('letter');speak(line);
    let next=advanceWord;
@@ -152,7 +199,7 @@
        ||skills[(completedWords/3-1)%skills.length];
      next={story,sound,build}[skill];
    }
-   later(next,2900);
+   sharePage(line,next);
  }
  function advanceWord(){
    const upcoming=deck.map((_,i)=>(cursor+i+1)%deck.length);
@@ -211,7 +258,7 @@
    if(finish)chain=chain.then(()=>{
      if(run!==voiceRun)return;
      for(const part of parts)part.guide.setAttribute('stroke',colors[part.i]);
-     if(phase==='repeat')yourTurn();else say(w+'.');
+     if(phase==='repeat'&&independent){art.textContent=deck[index][1];say(w+'.');later(beginWriting,2100);}else if(phase==='repeat')yourTurn();else say(w+'.');
    });
  }
  function labelMic(){
@@ -306,8 +353,12 @@
  };
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open){quiet();if(phase==='repeat')clearTimeout(timer);}else if(dialog.open&&phase==='repeat')yourTurn();});
 
+ let independent=false;
+ $('child-first').checked=!!saved.childFirst;
+ $('child-first').onchange=e=>{saved.childFirst=e.target.checked;save();};
  function reset(greet=false){
-   $('word-scene').hidden=true;
+   independent=!!saved.childFirst&&history.some(r=>r.skill==='trace'&&r.word===word());
+   clearPage();scene.hidden=true;
    quiet();crossed=0;mic.hidden=true;
    $('words-next').setAttribute('aria-label','Next word');$('words-next').textContent='➜';
    clearTimeout(timer);round++;route(0);mistake=false;task.hidden=true;pad.hidden=false;pad.style.display='block';slider.hidden=false;
@@ -334,11 +385,14 @@
    if(mic.getAttribute('aria-pressed')==='true')quiet();
    const count=v>=94?3:v>64?3:v>32?2:v>0?1:0;
    if(count<crossed){silence();crossed=Math.max(0,count-1);}
-   if(v<94){if(count>crossed)blend(count);return;}
+   if(v<94){if(!independent&&count>crossed)blend(count);return;}
    learningLab.event('blend',{word:word()});phase='repeat';slider.hidden=true;mic.hidden=!saved.sound;
    $('words-next').setAttribute('aria-label','Start writing');$('words-next').textContent='✍️';
    art.textContent=deck[index][1];status.textContent='🗣️ Your turn';
-   if(saved.sound){later(beginWriting,11000);blend(3,true);}else later(beginWriting,2400);
+   if(saved.sound&&independent){
+     quiet();art.textContent='📖';say('Your turn!');
+     later(()=>{art.textContent=deck[index][1];crossed=0;later(beginWriting,11000);blend(3,true);},3000);
+   }else if(saved.sound){later(beginWriting,11000);blend(3,true);}else later(beginWriting,2400);
  };
  // The reading card and the main writing board share one lesson.
  let position=0,previous=null;
@@ -406,7 +460,11 @@
    if(drawing||dialog.open)return;
    pauseForDialog();
    const match=deck.findIndex(([w])=>w.startsWith(current.toLowerCase()));
-   if(match>=0)index=match;
+   if(greet===true){
+     // Resume at a new word, then revisit the least recently practiced one.
+     const last=deck.map(([w])=>history.map(r=>r.skill==='trace'?r.word:'').lastIndexOf(w));
+     index=last.indexOf(Math.min(...last));
+   }else if(match>=0)index=match;
    cursor=index;turn=0;dialog.showModal();reset(greet);
  }
  $('words-open').onclick=openLesson;
@@ -414,11 +472,13 @@
  $('words-close').onclick=()=>dialog.close();
  dialog.onclose=()=>{
    if(phase==='writing'||dialog.open)return;
+   clearPage();
    phase='idle';quiet();clearTimeout(timer);round++;
  };
  $('words-hear').onclick=()=>{
    if(phase==='repeat')later(beginWriting,11000);quiet();unlockAudio();
-   if(phase==='read'||phase==='repeat'||phase==='reward'){crossed=0;blend(3,true);}
+   if(phase==='reward'){revisitPage();speak(scenes[index][1]);return;}
+   if(phase==='read'||phase==='repeat'){crossed=0;blend(3,true);}
    else speak(cue);
  };
  $('words-repeat').onclick=reset;
