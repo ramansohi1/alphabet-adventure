@@ -252,3 +252,9 @@ body{background:linear-gradient(135deg,#dff3ff 0%,#fce5f1 52%,#ddf5e7 100%)}
 #words #word-clue button:active{background:#ffe390}
 #reading-report progress{width:100%;accent-color:#7654bf}
 @media(max-height:510px){#word-route{display:none}#words #word-tiles button{height:54px;font-size:32px}#word-task{gap:6px;padding:3px}#word-clue{font-size:42px}#words #word-clue button{font-size:20px;min-height:32px}}
+#words #read-mic{background:#cdf3e4}
+#words #read-mic[aria-pressed=true]{background:#ffc5d9;box-shadow:0 0 0 4px #f598b7}
+#words #read-mic[hidden],#mic-note[hidden]{display:none!important}
+#mic-note{font-weight:bold;background:#e6f6ff;border-radius:15px;padding:6px;font-size:16px}
+#words-pad{max-height:calc(92vh - 254px)}
+@media(max-height:460px){#words-pad{max-height:36vh}#words:has(#mic-note:not([hidden])) #words-slide{display:none}}
