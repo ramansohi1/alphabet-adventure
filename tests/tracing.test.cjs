@@ -495,7 +495,7 @@ run('clearPencilRetries();');
 console.log('PASS: transition budgets, held touch/background guards, muted/spoken breaks, stale callbacks and fresh-page timing.');
 {
  vm.runInContext(fs.readFileSync(path.join(root,'words.js'),'utf8'),context);
- run("drawing=false;current='C';saved.sound=false;");
+ run("drawing=false;current='C';saved.sound=false;saved.adaptive=false;");
  get('words-open').onclick();
  const pad=get('words-pad'),slider=get('words-slide');
  for(let i=0;i<12;i++){
@@ -515,7 +515,26 @@ console.log('PASS: transition budgets, held touch/background guards, muted/spoke
      pad.onpointerup(event(path.getTotalLength()));
    }
    assert.ok(get('words-status').textContent.includes('⭐'),pad.attrs['aria-label']);
+   function advanceTask(ms){
+     const job=[...scheduled.entries()].reverse().find(([,v])=>v.ms===ms);
+     assert.ok(job);scheduled.delete(job[0]);job[1].fn();
+   }
+   const w=pad.attrs['aria-label'],pic=get('words-art').textContent;
+   advanceTask(950);
+   for(const answer of [w[1],w[0],pic]){
+     const buttons=get('word-tiles').children;
+     assert.equal(buttons.length,3);
+     const right=buttons.find(b=>b.textContent===answer);
+     assert.ok(right,w);
+     if(i===0){
+       const wrong=buttons.find(b=>b!==right);
+       wrong.onclick();assert.equal(wrong.disabled,true);
+     }
+     right.onclick();right.onclick();advanceTask(550);
+   }
+   assert.equal(get('word-clue').textContent,w);
+   assert.equal(JSON.parse(storage.get('alphabet-reading-v1')).length,4*(i+1));
    get('words-next').onclick();
  }
- console.log('PASS: 12 guided words, tap rejection and resumed strokes.');
+ console.log('PASS: 12 complete lessons, resumed strokes, wrong answers, duplicate taps and separate scores.');
 }

@@ -10,12 +10,139 @@
    for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
    pad.append(el);return el;
  }
+ const stories=[
+   ['A cat sits.','It sits on a mat.','What sits on the mat?'],
+   ['The sun is up.','It feels hot.','What feels hot?'],
+   ['A dog runs.','It gets a ball.','Who gets the ball?'],
+   ['The wind blows.','My hat flies off!','What flies off?'],
+   ['We got lost.','A map helps us.','What helps us?'],
+   ['I pour milk.','It fills my cup.','What holds the milk?'],
+   ['I am sleepy.','I hop into bed.','Where do I sleep?'],
+   ['A fox digs.','It makes a den.','Who digs a den?'],
+   ['A bus stops.','We hop on.','What do we ride?'],
+   ['A hen sits.','An egg cracks!','Who sits on the egg?'],
+   ['A rat runs.','It hides in a box.','Who hides in the box?'],
+   ['Soup is hot.','It is in a pot.','What holds the soup?']
+ ];
+ const anchors=['cap','sock','duck','hill','moon','can','bat','fish','bee','hug','rug','pig'];
+ const task=$('word-task'),tiles=$('word-tiles'),clue=$('word-clue'),art=$('words-art');
+ const key='alphabet-reading-v1';
+ let cursor=0,turn=0,history=[],timer=null,cue='',mistake=false,round=0;
+ try{
+   const rows=JSON.parse(localStorage.getItem(key));
+   if(Array.isArray(rows))history=rows.filter(r=>r&&deck.some(d=>d[0]===r.word)&&['trace','build','sound','story'].includes(r.skill)&&typeof r.first==='boolean').slice(-240);
+ }catch{}
+ function report(){
+   const box=$('reading-report');box.replaceChildren();
+   const line=text=>{const el=document.createElement('p');el.textContent=text;box.append(el);};
+   line('📖 Word practice · last 240 completed activities');
+   line('Guided words traced: '+history.filter(r=>r.skill==='trace').length);
+   for(const [skill,label] of [['build','Missing vowel'],['sound','First sound'],['story','Story picture']]){
+     const rows=history.filter(r=>r.skill===skill), hits=rows.filter(r=>r.first).length;
+     line(label+' · '+hits+' / '+rows.length+' on first choice');
+     if(rows.length){const bar=document.createElement('progress');bar.max=rows.length;bar.value=hits;bar.setAttribute('aria-label',label);box.append(bar);}
+   }
+   const review=deck.filter(([w])=>needs(w)).map(d=>d[0]);
+   line(review.length?'Revisit: '+review.join(', '):'No words flagged for review.');
+   line('First choices can include listening help. These activities do not score pronunciation or independent reading. Slide together and say each sound, then blend the word.');
+ }
+ function needs(w){
+   return ['build','sound','story'].some(skill=>history.filter(r=>r.word===w&&r.skill===skill).at(-1)?.first===false);
+ }
+ function record(skill){
+   history.push({word:word(),skill,first:!mistake});history=history.slice(-240);
+   try{localStorage.setItem(key,JSON.stringify(history));}catch{}
+   report();
+ }
+ report();
+ $('clear-reading').addEventListener('click',()=>{
+   if(confirm('Clear word practice results?')){history=[];try{localStorage.setItem(key,'[]');}catch{}report();}
+ });
+ function route(n){
+   $('word-route').textContent=['📖','✏️','🧩','👂','📚'].map((icon,i)=>i<n?'⭐':icon).join('   ');
+ }
+ function speak(text){cue=text;unlockAudio();say(text);}
+ function later(fn,ms){
+   clearTimeout(timer);
+   const token=round;
+   timer=setTimeout(()=>{if(token===round&&dialog.open)fn();},ms);
+ }
+ function tile(text,label,click,parent=tiles){
+   const b=document.createElement('button');b.textContent=text;b.setAttribute('aria-label',label);b.onclick=click;parent.append(b);return b;
+ }
+ function screen(name,n){
+   phase=name;route(n);owner=null;mistake=false;task.hidden=false;pad.hidden=true;slider.hidden=true;
+   pad.style.display='none';tiles.replaceChildren();clue.replaceChildren();status.textContent='';
+ }
+ function ask(skill,options,answer,prompt,next){
+   const token=round;
+   let solved=false;
+   for(let i=options.length-1;i>0;i--){
+     const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]];
+   }
+   for(const [value,label] of options){
+     const b=tile(value,label,()=>{
+       if(token!==round||phase!==skill||solved||b.disabled)return;
+       unlockAudio();
+       if(value!==answer){
+         mistake=true;b.disabled=true;status.textContent='👂';
+         if(skill==='sound')clue.textContent=word();
+         if(Array.from(tiles.children).filter(t=>!t.disabled).length===1){
+           for(const t of tiles.children)if(!t.disabled)t.className='word-hit';
+         }
+         say(prompt);return;
+       }
+       solved=true;record(skill);b.className='word-hit';status.textContent='⭐';chime();later(next,550);
+     });
+   }
+   speak(prompt);
+ }
+ function build(){
+   screen('build',2);art.textContent=deck[index][1];clue.textContent=word()[0]+'＿'+word()[2];
+   const vowel=word()[1],others=[...'aeiou'].filter(v=>v!==vowel);
+   ask('build',[vowel,others[index%4],others[(index+1)%4]].map(v=>[v,v]),vowel,'Fill the gap. '+word()+'.',sound);
+ }
+ function sound(){
+   screen('sound',3);art.textContent='👂';
+   const initial=word()[0],alternatives=[...'mfsbp'].filter(l=>l!==initial);
+   clue.textContent=saved.sound?deck[index][1]:word();
+   ask('sound',[initial,alternatives[0],alternatives[1]].map(l=>[l,l]),initial,
+     anchors[index]+'. '+word()+'. Which letter starts '+word()+'?',story);
+ }
+ function story(){
+   screen('story',4);art.textContent='📚';
+   const [a,b,q]=stories[index];
+   for(const sentence of [a,b]){
+     const row=document.createElement('div');clue.append(row);
+     for(const w of sentence.split(' '))tile(w,w,()=>{unlockAudio();say(w);},row);
+   }
+   const options=[index,(index+1)%deck.length,(index+5)%deck.length].map(i=>[deck[i][1],deck[i][0]]);
+   ask('story',options,deck[index][1],a+' '+b+' '+q,reward);
+ }
+ function reward(){
+   screen('reward',5);art.textContent=deck[index][1];clue.textContent=word();status.textContent='🌟';
+   tile('✏️','Write the middle letter in Pencil mode',()=>{
+     dialog.close();stopTargetPractice();adventure=null;refreshAdventure();randomMode=false;updateRandomUI();
+     letterCase='lower';current=word()[1].toUpperCase();setGuide('pencil');render();describe();
+   });
+   
+   speak('You made '+word()+'!');chime('letter');
+ }
+ function advanceWord(){
+   const upcoming=deck.map((_,i)=>(cursor+i+1)%deck.length);
+   const review=upcoming.find(i=>i!==index&&needs(deck[i][0]));
+   turn++;
+   if(saved.adaptive&&review!==undefined&&turn%3===0)index=review;
+   else {cursor=upcoming.find(i=>i!==index);index=cursor;}
+   reset();
+ }
  function reset(){
+   clearTimeout(timer);round++;route(0);mistake=false;task.hidden=true;pad.hidden=false;pad.style.display='block';slider.hidden=false;
    phase='read';owner=null;parts=[];pad.replaceChildren();
    slider.disabled=false;slider.value=0;slider.style.setProperty('--fill','0%');
-   $('words-art').textContent=deck[index][1];status.textContent='☝️ Slide →';
+   art.textContent='📖';status.textContent='☝️ Slide →';
    pad.setAttribute('aria-label',word());
-   node('path',{d:'M20 360 L940',stroke:'#98d6bb','stroke-width':5});
+   node('path',{d:'M20 360 L940 360',stroke:'#98d6bb','stroke-width':5});
    [...word()].forEach((letter,i)=>{
      const shift=320*i-140;
      for(const d of LETTERS[letter.toUpperCase()].lower){
@@ -27,7 +154,7 @@
      }
    });
    marker=node('circle',{r:31,fill:'#ffbb34',stroke:'#532976','stroke-width':8,visibility:'hidden'});
-   unlockAudio();say('Slide to read. '+word()+'.');
+   cue=word()+'.';unlockAudio();say('Slide and say the sounds.');
  }
  function point(part,n){
    const p=part.guide.getPointAtLength(n);return {x:p.x+part.shift,y:p.y};
@@ -43,7 +170,7 @@
    if(v<94)return;
    phase='trace';slider.value=100;slider.disabled=true;slider.style.setProperty('--fill','100%');
    for(const p of parts){p.guide.setAttribute('stroke','#ded9f2');p.guide.setAttribute('stroke-width',45);}
-   step=offset=0;mark();status.textContent='✏️ Trace';unlockAudio();say(word()+'. Follow the gold dot.');
+   route(1);art.textContent=deck[index][1];step=offset=0;mark();status.textContent='✏️ Trace';speak(word()+'. Follow the gold dot.');
  };
  function move(e){
    if(phase!=='trace'||e.pointerId!==owner)return;
@@ -60,7 +187,7 @@
    if(offset+16<part.length){mark();return;}
    part.ink.setAttribute('stroke-dashoffset',0);step++;offset=0;owner=null;
    if(step===parts.length){
-     phase='done';marker.setAttribute('visibility','hidden');status.textContent='⭐ '+word()+' ⭐';say(word()+'!');chime('letter');
+     phase='done';record('trace');later(build,950);marker.setAttribute('visibility','hidden');status.textContent='⭐ '+word()+' ⭐';say(word()+'!');chime('letter');
      if(saved.animations&&$('words-art').animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
        $('words-art').animate([{transform:'scale(1)'},{transform:'scale(1.3) rotate(10deg)'},{transform:'scale(1)'}],450);
    }else{mark();if(parts[step].i!==part.i)chime();}
@@ -79,11 +206,11 @@
    if(drawing)return;
    pauseForDialog();const match=deck.findIndex(([w])=>w.startsWith(current.toLowerCase()));
    if(match>=0)index=match;
-   dialog.showModal();reset();
+   cursor=index;turn=0;dialog.showModal();reset();
  };
  $('words-close').onclick=()=>dialog.close();
- dialog.onclose=()=>{owner=null;cancelVoices();};
- $('words-hear').onclick=()=>{unlockAudio();say(word()+'.');};
+ dialog.onclose=()=>{clearTimeout(timer);round++;owner=null;cancelVoices();};
+ $('words-hear').onclick=()=>{unlockAudio();say(cue);};
  $('words-repeat').onclick=reset;
- $('words-next').onclick=()=>{index=(index+1)%deck.length;reset();};
+ $('words-next').onclick=advanceWord;
 })();
