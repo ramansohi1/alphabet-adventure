@@ -59,7 +59,7 @@
    if(confirm('Clear word practice results?')){history=[];try{localStorage.setItem(key,'[]');}catch{}report();}
  });
  function route(n){
-   $('word-route').textContent=['📖','✏️','🧩','👂','📚'].map((icon,i)=>i<n?'⭐':icon).join('   ');
+   $('word-route').textContent=['📖','✏️','🌟'].map((icon,i)=>i<n?'⭐':icon).join('   ');
  }
  function speak(text){
    cue=text;unlockAudio();
@@ -79,6 +79,7 @@
    const b=document.createElement('button');b.textContent=text;b.setAttribute('aria-label',label);b.onclick=click;parent.append(b);return b;
  }
  function screen(name,n){
+   $('word-scene').hidden=name!=='reward';
    $('words-next').setAttribute('aria-label','Next word');$('words-next').textContent='➜';
    quiet();mic.hidden=true;phase=name;route(n);mistake=false;task.hidden=false;pad.hidden=true;slider.hidden=true;
    pad.style.display='none';tiles.replaceChildren();clue.replaceChildren();status.textContent='';
@@ -109,14 +110,14 @@
  function build(){
    screen('build',2);art.textContent=deck[index][1];clue.textContent=word()[0]+'＿'+word()[2];
    const vowel=word()[1],others=[...'aeiou'].filter(v=>v!==vowel);
-   ask('build',[vowel,others[index%4],others[(index+1)%4]].map(v=>[v,v]),vowel,'Fill the gap. '+word()+'.',sound);
+   ask('build',[vowel,others[index%4],others[(index+1)%4]].map(v=>[v,v]),vowel,'Fill the gap. '+word()+'.',advanceWord);
  }
  function sound(){
    screen('sound',3);art.textContent='👂';
    const initial=word()[0],alternatives=[...'mfsbp'].filter(l=>l!==initial);
    clue.textContent=saved.sound?deck[index][1]:word();
    ask('sound',[initial,alternatives[0],alternatives[1]].map(l=>[l,l]),initial,
-     anchors[index]+'. '+word()+'. Which letter starts '+word()+'?',story);
+     anchors[index]+'. '+word()+'. Which letter starts '+word()+'?',advanceWord);
  }
  function story(){
    screen('story',4);art.textContent='📚';
@@ -126,12 +127,31 @@
      for(const w of sentence.split(' '))tile(w,w,()=>{unlockAudio();say(w);},row);
    }
    const options=[index,(index+1)%deck.length,(index+5)%deck.length].map(i=>[deck[i][1],deck[i][0]]);
-   ask('story',options,deck[index][1],a+' '+b+' '+q,reward);
+   ask('story',options,deck[index][1],a+' '+b+' '+q,advanceWord);
  }
+ // Only completed words count. Skipping or restarting never triggers a quiz.
+ let completedWords=0;
+ const scenes=[
+   ['pounce','The cat jumps!'],['rise','The sun comes up.'],['pounce','The dog runs.'],
+   ['float','The hat flies!'],['float','A map shows the way.'],['rock','A warm cup.'],
+   ['rock','Time for bed.'],['pounce','The fox jumps!'],['drive','The bus rolls by.'],
+   ['pounce','The hen hops.'],['drive','The rat runs.'],['rock','The pot bubbles.']
+ ];
  function reward(){
-   screen('reward',5);art.textContent=deck[index][1];clue.textContent=word();status.textContent='🌟';
-   later(advanceWord,3000);
-   speak('You made '+word()+'!');chime('letter');
+   completedWords++;
+   screen('reward',3);art.textContent='⭐';clue.textContent=word();status.textContent='🌟';
+   const scene=$('word-scene'),[motion,line]=scenes[index];
+   scene.className=motion;
+   $('scene-word-picture').textContent=deck[index][1];
+   chime('letter');speak(line);
+   let next=advanceWord;
+   if(completedWords%3===0){
+     const skills=['story','sound','build'];
+     const skill=skills.find(k=>history.filter(r=>r.word===word()&&r.skill===k).at(-1)?.first===false)
+       ||skills[(completedWords/3-1)%skills.length];
+     next={story,sound,build}[skill];
+   }
+   later(next,2900);
  }
  function advanceWord(){
    const upcoming=deck.map((_,i)=>(cursor+i+1)%deck.length);
@@ -282,6 +302,7 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open){quiet();if(phase==='repeat')clearTimeout(timer);}else if(dialog.open&&phase==='repeat')yourTurn();});
 
  function reset(greet=false){
+   $('word-scene').hidden=true;
    quiet();crossed=0;mic.hidden=true;
    $('words-next').setAttribute('aria-label','Next word');$('words-next').textContent='➜';
    clearTimeout(timer);round++;route(0);mistake=false;task.hidden=true;pad.hidden=false;pad.style.display='block';slider.hidden=false;
@@ -299,7 +320,7 @@
      }
    });
 
-   cue=word()+'.';unlockAudio();say((greet===true?personal('Are you ready to have fun?')+' ':'')+'Slide and say the sounds.');
+   cue=word()+'.';unlockAudio();if(greet===true)say(personal('Are you ready to have fun?')+' Slide and say the sounds.');else if(turn===0)say('Slide and say the sounds.');
  }
  slider.oninput=()=>{
    if(phase!=='read')return;
@@ -323,11 +344,10 @@
    current=previous.current;letterCase=previous.letterCase;
    setGuide(previous.guideMode);previous=null;render();fitPaper();
  }
- function writeLetter(guided=false){
+ function writeLetter(){
    
    current=word()[position].toUpperCase();letterCase='lower';
-   const familiar=saved.completed.includes('lower:'+current);
-   setGuide(!guided&&familiar?'pencil':'trail');
+   setGuide('pencil');
    ribbon.replaceChildren();
    [...word()].forEach((letter,i)=>{
      const span=document.createElement('span');span.textContent=letter;
@@ -337,10 +357,10 @@
    $('lesson-picture').textContent=deck[index][1];
    render();fitPaper();
    silence();
-   const id=voiceRun, prompt=(guideMode==='pencil'?'Write ':'Trace ')+spokenLetter(current)+'.';
-   if(!saved.sound||!audio||typeof letterSounds==='undefined'){say(prompt);return;}
+   const id=voiceRun, prompt=position===0?'Write '+word()+'.':'';
+   if(!saved.sound||!audio||typeof letterSounds==='undefined'){if(prompt)say(prompt);return;}
    clip(word()[position]).then(buffer=>playBuffer(buffer,id)).catch(()=>{}).then(()=>{
-     if(id===voiceRun&&phase==='writing'&&!drawing&&!demoRunning&&!finished)say(prompt);
+     if(prompt&&id===voiceRun&&phase==='writing'&&!drawing&&!demoRunning&&!finished)say(prompt);
    });
  }
  function beginWriting(){
@@ -357,19 +377,18 @@
  $('lesson-exit').onclick=leaveBoard;
  $('lesson-listen').onclick=()=>{unlockAudio();say(word()+'. '+spokenLetter(current)+'.');};
  window.wordWriting={
+   active(){return phase==='writing';},
    finished(){
      if(phase!=='writing')return false;
      if(position<word().length-1){position++;chime();writeLetter();}
      else{
-       phase='done';restore();dialog.showModal();route(2);mistake=false;record('trace');
-       screen('done',2);clue.textContent=word();status.textContent='⭐ '+word()+' ⭐';
-       chime('letter');say(word()+'!');later(build,1100);
+       phase='done';restore();dialog.showModal();mistake=false;record('trace');reward();
      }
      return true;
    },
    assist(){
      if(phase!=='writing')return false;
-     writeLetter(true);return true;
+     openNextPencilAttempt();return true;
    }
  };
  function yourTurn(){

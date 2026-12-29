@@ -278,3 +278,34 @@ body.writing-word #lesson-strip{display:flex!important;width:100%;align-items:ce
 #words[open]{width:min(96vw,1050px);max-width:96vw}
 #words-pad{height:min(48vw,52vh,495px)}
 @media(max-width:380px){#lesson-strip{gap:4px!important}#lesson-word span{min-width:30px}}
+
+/* A short, word-specific picture break with no controls over the drawing surface. */
+#word-scene{height:clamp(130px,28vh,300px);position:relative;isolation:isolate;overflow:hidden;border-radius:24px;background:linear-gradient(#88dafa,#e1f8ff 72%,#9de5b7 72%,#61c695)}
+#word-scene[hidden]{display:none!important}
+#word-scene::before,#word-scene::after{content:"";position:absolute;bottom:-19%;left:-6%;width:75%;height:52%;background:#54bd90;border-radius:100%}
+#word-scene::after{background:#8adf9e;left:42%;bottom:-24%}
+#word-scene span{position:absolute;display:block;line-height:1;pointer-events:none}
+#word-scene .distant-cloud{font-size:clamp(32px,8vh,86px);top:8%;left:6%}
+#word-scene .near-cloud{font-size:clamp(44px,10vh,110px);right:5%;top:12%}
+#scene-word-picture{font-size:clamp(75px,17vh,190px);left:50%;bottom:13%;translate:-50% 0;z-index:2;filter:drop-shadow(0 7px 4px #20566133)}
+#word-scene .scene-shine{font-size:clamp(23px,5vh,56px);color:#ffe24d;inset:8% 0 auto;z-index:3;text-shadow:0 2px #ce821b}
+#word-task:has(#word-scene:not([hidden])){gap:5px;min-height:0;background:none;padding:0}
+#words #word-scene:not([hidden])~#word-clue{font-size:clamp(38px,8vh,76px)}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.no-motion) #word-scene .near-cloud,body:not(.no-motion) #word-scene .distant-cloud{animation:lessonCloud 3s ease-in-out both}
+ body:not(.no-motion) #word-scene .scene-shine{animation:lessonShine 1.35s ease-in-out 2 both}
+ body:not(.no-motion) #word-scene.pounce #scene-word-picture{animation:lessonHop 2.4s ease-in-out both}
+ body:not(.no-motion) #word-scene.rise #scene-word-picture{animation:lessonRise 2.2s ease-out both}
+ body:not(.no-motion) #word-scene.float #scene-word-picture{animation:lessonFloat 2.5s ease-in-out both}
+ body:not(.no-motion) #word-scene.rock #scene-word-picture{animation:lessonRock 1.2s ease-in-out 2}
+ body:not(.no-motion) #word-scene.drive #scene-word-picture{animation:lessonDrive 2.5s ease-in-out both}
+ body:not(.no-motion) #lesson-word .now{animation:lessonRock .55s ease-out}
+}
+@keyframes lessonHop{0%{left:20%}22%{transform:translateY(-32%) rotate(10deg)}45%{left:46%;transform:scale(1.08,.9)}68%{transform:translateY(-27%) rotate(-9deg)}85%{left:57%;transform:scale(1.05,.94)}100%{left:50%}}
+@keyframes lessonRise{from{transform:translateY(120%) rotate(-60deg)}to{transform:translateY(-18%) rotate(25deg)}}
+@keyframes lessonDrive{0%{left:105%}70%{left:44%}85%{left:52%;transform:rotate(6deg)}100%{left:50%}}
+@keyframes lessonFloat{0%{left:18%;transform:rotate(-18deg)}50%{left:67%;transform:translateY(-35%) rotate(18deg)}100%{left:50%}}
+@keyframes lessonCloud{from{transform:translateX(-30%)}to{transform:translateX(24%)}}
+@keyframes lessonRock{0%,100%{transform:rotate(0)}30%{transform:rotate(-12deg) scale(1.12)}70%{transform:rotate(9deg)}}
+@keyframes lessonShine{0%,100%{opacity:0;transform:scale(.62)}50%{opacity:1;transform:scale(1.2)}}
+@media(max-height:470px){#word-scene{height:31vh}#scene-word-picture{font-size:19vh}}

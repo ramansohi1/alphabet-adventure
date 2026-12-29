@@ -50,6 +50,35 @@ function rankLetters(strokes,kind){
   return result;
  }).sort((a,b)=>b.score-a.score);
 }
+// A second opinion for Gentle practice. Render both silhouettes in the same
+// 64px square and check coverage in BOTH directions, including each small part.
+function silhouetteAgreement(strokes,best,gap,match){
+ if(!match.alignment||best.score<.66||gap<.055||match.precision<.70||match.coverage<.70)return false;
+ const {scale,ink,target}=match.alignment;
+ const cleaned=cleanPencilInk(strokes);
+ if(shapeLength(cleaned)*scale<.74*shapeLength(best.template))return false;
+ const raster=(lines,box)=>{
+   const mask=new Uint8Array(64*64);
+   const layers=resampleShape(lines,box.size/100).map(line=>{
+     const cells=new Set();
+     for(const p of line){
+       const x=Math.round(32+(p.x-box.x)*52/box.size),y=Math.round(32+(p.y-box.y)*52/box.size);
+       cells.add(y*64+x);
+       for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++)if(i*i+j*j<=16)mask[(y+j)*64+x+i]=1;
+     }
+     return [...cells];
+   });
+   return {mask,layers,cells:[...new Set(layers.flat())]};
+ };
+ const drawing=raster(cleaned,ink),model=raster(best.template,target);
+ const covered=(cells,mask)=>cells.reduce((hits,p)=>hits+mask[p],0)/cells.length;
+ if(covered(drawing.cells,model.mask)<.93||covered(model.cells,drawing.mask)<.93)return false;
+ return model.layers.every((cells,i)=>{
+   if(shapeLength([best.template[i]])<8)
+     return drawing.layers.some((layer,j)=>shapeLength([cleaned[j]])*scale<35&&layer.some(p=>model.mask[p]&&cells.some(q=>Math.hypot(p%64-q%64,(p>>6)-(q>>6))<=4)));
+   return covered(cells,drawing.mask)>=.82;
+ });
+}
 function classifyPencil(strokes,wanted,kind,level='gentle'){
  const ranked=rankLetters(strokes,kind);
  if(!ranked.length)return {state:'empty',recognized:null,ranked:[],match:matchPencilShape(strokes,RECOGNITION_TEMPLATES[kind][wanted][2],level)};
@@ -61,9 +90,11 @@ function classifyPencil(strokes,wanted,kind,level='gentle'){
  // the ranking score. Allow agreement between strong geometry and a clear winner.
  // This is prompt-independent, Gentle-only, and still requires every part.
  const strongGeometry=level==='gentle'&&best.score>=.80&&gap>=.15&&bestMatch.coverage>=.96&&bestMatch.precision>=.96&&bestMatch.parts.every(p=>p>=.94);
- const certain=bestMatch.pass&&((best.score>=.86&&gap>=.035)||strongGeometry);
+ const base=bestMatch.pass&&((best.score>=.86&&gap>=.035)||strongGeometry);
+ const visual=!base&&level==='gentle'&&silhouetteAgreement(strokes,best,gap,bestMatch);
+ const certain=base||visual;
  let state='uncertain',recognized=null;
- if(certain&&best.letter===wanted&&match.pass){state='correct';recognized=wanted;}
+ if(certain&&best.letter===wanted&&(match.pass||visual)){state='correct';recognized=wanted;}
  else if(certain&&best.letter!==wanted){
   // A valid smaller letter can still be the beginning of the requested one.
   const extensions={E:['F','L'],F:['L'],R:['P'],Q:['O'],G:['C'],B:['P'],H:['I'],M:['N']};

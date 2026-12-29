@@ -510,14 +510,8 @@ console.log('PASS: transition budgets, held touch/background guards, muted/spoke
      assert.equal(get('lesson-word').children.find(el=>el.className==='now').textContent,letter);
      const lines=run('samples.map(line=>line.slice())');
      for(const line of lines)traceStroke(line);
-     if(run('guideMode')==='pencil'){
-       get('check-pencil').onclick();
-       if(!run('finished')){
-         run('window.wordWriting.assist()');
-         assert.equal(run('guideMode'),'trail');
-         for(const line of lines)traceStroke(line);
-       }
-     }
+     assert.equal(run('guideMode'),'pencil');
+     get('check-pencil').onclick();
      assert.ok(run('finished'),w+' '+letter);
      scheduled.get(run('celebrationTimer')).fn();
    }
@@ -526,21 +520,24 @@ console.log('PASS: transition budgets, held touch/background guards, muted/spoke
      const job=[...scheduled.entries()].reverse().find(([,v])=>v.ms===ms);
      assert.ok(job);scheduled.delete(job[0]);job[1].fn();
    }
-   advanceTask(1100);
-   for(const answer of [w[1],w[0],pic]){
+   assert.equal(get('word-clue').textContent,w);
+   assert.equal(get('scene-word-picture').textContent,pic);
+   assert.equal(get('word-tiles').children.length,0);
+   advanceTask(2900);
+   if(i%3===2){
+     const answer=[pic,w[0],w[1]][Math.floor(i/3)%3];
      const buttons=get('word-tiles').children;
      assert.equal(buttons.length,3);
      const right=buttons.find(b=>b.textContent===answer);
      assert.ok(right,w);
-     if(i===0){
+     if(i===2){
        const wrong=buttons.find(b=>b!==right);
        wrong.onclick();assert.equal(wrong.disabled,true);
      }
      right.onclick();right.onclick();advanceTask(550);
    }
-   assert.equal(get('word-clue').textContent,w);
-   assert.equal(JSON.parse(storage.get('alphabet-reading-v1')).length,4*(i+1));
-   get('words-next').onclick();
+   assert.equal(get('words-slide').hidden,false);
+   assert.equal(JSON.parse(storage.get('alphabet-reading-v1')).length,i+1+Math.floor((i+1)/3));
  }
  console.log('PASS: 12 integrated lessons, full-size letters, wrong answers, duplicate taps and separate scores.');
 }
