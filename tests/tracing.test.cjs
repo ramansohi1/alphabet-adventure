@@ -493,3 +493,29 @@ const lateBreak=spoken.at(-1);run("current='C';render();");lateBreak.onend();ass
 run("setGuide('pencil');saved.sound=false;queuePencilRestart();");assert.equal(scheduled.get(run('retryTimer')).ms,900,'Muted fresh-page delay is under one second');
 run('clearPencilRetries();');
 console.log('PASS: transition budgets, held touch/background guards, muted/spoken breaks, stale callbacks and fresh-page timing.');
+{
+ vm.runInContext(fs.readFileSync(path.join(root,'words.js'),'utf8'),context);
+ run("drawing=false;current='C';saved.sound=false;");
+ get('words-open').onclick();
+ const pad=get('words-pad'),slider=get('words-slide');
+ for(let i=0;i<12;i++){
+   slider.value=98;slider.oninput();
+   const paths=pad.children.filter(el=>el.attrs.transform&&el.attrs['stroke-width']==='45');
+   assert.ok(paths.length>=3);
+   for(const path of paths){
+     const dx=Number(path.attrs.transform.match(/-?\d+/)[0]);
+     const event=n=>{const p=path.getPointAtLength(n);return {clientX:p.x+dx+2,clientY:p.y+1,pointerId:1,button:0};};
+     pad.onpointerdown(event(0));pad.onpointerup(event(0));
+     assert.ok(!get('words-status').textContent.includes('⭐'));
+     pad.onpointerdown(event(0));
+     for(let n=0;n<path.getTotalLength();n+=6){
+       pad.onpointermove(event(n));
+       if(n===60){pad.onpointerup(event(n));pad.onpointerdown(event(n));}
+     }
+     pad.onpointerup(event(path.getTotalLength()));
+   }
+   assert.ok(get('words-status').textContent.includes('⭐'),pad.attrs['aria-label']);
+   get('words-next').onclick();
+ }
+ console.log('PASS: 12 guided words, tap rejection and resumed strokes.');
+}
