@@ -16,7 +16,7 @@ async function test(supported){
    start(){assert.equal(this.processLocally,true);active=this;}
    abort(){this.aborted=true}
  }
- const document={createElementNS:element,createElement:element,addEventListener(k,f){events[k]=f}};
+ const document={getElementById:get,createElementNS:element,createElement:element,addEventListener(k,f){events[k]=f}};
  const context=vm.createContext({$,document,window:{SpeechRecognition:Speech,MediaRecorder:class{},navigator:null},
    saved:{sound:true},current:'C',drawing:false,LETTERS:new Proxy({},{get:()=>({lower:['M0 0 L1 1']})}),
    atob,console,localStorage:{getItem:()=>null},cancelVoices(){},pauseForDialog(){},unlockAudio(){},
@@ -25,7 +25,7 @@ async function test(supported){
  });
  function $(id){return get(id)}
  context.window.navigator=context.navigator={mediaDevices:{getUserMedia:async()=>{requests++;return {getTracks:()=>[{stop(){stopped++}}]}}}};
- vm.runInContext(load('sounds'),context);
+ vm.runInContext(load('learner'),context);vm.runInContext(load('sounds'),context);
  const clips=vm.runInContext('letterSounds',context);
  assert.equal(Object.keys(clips).length,26);
  vm.runInContext(load('words'),context);

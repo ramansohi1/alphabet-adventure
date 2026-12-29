@@ -64,6 +64,7 @@ function matchPencilShape(drawn,template,level='gentle'){
  return {pass,coverage,precision,score,parts,alignment:{scale,ink:ib,target:tb},deviation:distances.reduce((a,b)=>a+b,0)/distances.length};
 }
 function finishPencilShape(type){
+ if(type==='pointerup'&&pencilLive?.length)learningLab.stroke(pencilLive,practiceKey());
  if(pencilLive?.length){pencilStrokes.push(pencilLive);pencilRevision++;}
  pencilLive=null;
  if(type==='pointercancel'||type==='lostpointercapture'){cancelPencilPause();updatePencilFeedback();return;}

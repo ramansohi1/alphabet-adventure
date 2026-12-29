@@ -29,7 +29,7 @@
  const key='alphabet-reading-v1';
  let cursor=0,turn=0,history=[],timer=null,cue='',mistake=false,round=0;
  try{
-   const rows=JSON.parse(localStorage.getItem(key));
+   const rows=JSON.parse(learnerStore.getItem(key));
    if(Array.isArray(rows))history=rows.filter(r=>r&&deck.some(d=>d[0]===r.word)&&['trace','build','sound','story'].includes(r.skill)&&typeof r.first==='boolean').slice(-240);
  }catch{}
  function report(){
@@ -50,13 +50,14 @@
    return ['build','sound','story'].some(skill=>history.filter(r=>r.word===w&&r.skill===skill).at(-1)?.first===false);
  }
  function record(skill){
+   if(skill!=='trace')learningLab.event('choice',{word:word(),activity:skill,skill:'word:'+word(),success:!mistake});
    history.push({word:word(),skill,first:!mistake});history=history.slice(-240);
-   try{localStorage.setItem(key,JSON.stringify(history));}catch{}
+   try{learnerStore.setItem(key,JSON.stringify(history));}catch{}
    report();
  }
  report();
  $('clear-reading').addEventListener('click',()=>{
-   if(confirm('Clear word practice results?')){history=[];try{localStorage.setItem(key,'[]');}catch{}report();}
+   if(confirm('Clear word practice results?')){history=[];try{learnerStore.setItem(key,'[]');}catch{}report();}
  });
  function route(n){
    $('word-route').textContent=['📖','✏️','🌟'].map((icon,i)=>i<n?'⭐':icon).join('   ');
@@ -157,7 +158,9 @@
    const upcoming=deck.map((_,i)=>(cursor+i+1)%deck.length);
    const review=upcoming.find(i=>i!==index&&needs(deck[i][0]));
    turn++;
-   if(saved.adaptive&&review!==undefined&&turn%3===0)index=review;
+   const next=saved.adaptive&&turn%3===0?learningLab.recommend(deck.map(d=>d[0]),word()):null;
+   if(next)index=deck.findIndex(d=>d[0]===next);
+   else if(saved.adaptive&&review!==undefined&&turn%3===0)index=review;
    else {cursor=upcoming.find(i=>i!==index);index=cursor;}
    reset();
  }
@@ -255,6 +258,8 @@
      r.lang='en-US';r.continuous=false;r.interimResults=false;r.maxAlternatives=1;
      r.onresult=e=>{
        const heard=(e.results[0]?.[0]?.transcript||'').toLowerCase().replace(/[^a-z ]/g,'').trim();
+       if(id!==session)return;
+       learningLab.event('speech',{word:w,matched:heard===w});
        if(heard===w)feedback(id,'⭐ '+w+'!','Yes! '+w+'!');
        else feedback(id,'👂 '+w+' · Try again','Listen. '+w+'. Your turn.');
      };
@@ -306,7 +311,7 @@
    quiet();crossed=0;mic.hidden=true;
    $('words-next').setAttribute('aria-label','Next word');$('words-next').textContent='➜';
    clearTimeout(timer);round++;route(0);mistake=false;task.hidden=true;pad.hidden=false;pad.style.display='block';slider.hidden=false;
-   phase='read';parts=[];pad.replaceChildren();
+   phase='read';learningLab.event('lesson',{word:word()});parts=[];pad.replaceChildren();
    slider.disabled=false;slider.value=0;slider.style.setProperty('--fill','0%');
    art.textContent='📖';status.textContent='☝️ Slide →';
    pad.setAttribute('aria-label',word());
@@ -330,7 +335,7 @@
    const count=v>=94?3:v>64?3:v>32?2:v>0?1:0;
    if(count<crossed){silence();crossed=Math.max(0,count-1);}
    if(v<94){if(count>crossed)blend(count);return;}
-   phase='repeat';slider.hidden=true;mic.hidden=!saved.sound;
+   learningLab.event('blend',{word:word()});phase='repeat';slider.hidden=true;mic.hidden=!saved.sound;
    $('words-next').setAttribute('aria-label','Start writing');$('words-next').textContent='✍️';
    art.textContent=deck[index][1];status.textContent='🗣️ Your turn';
    if(saved.sound){later(beginWriting,11000);blend(3,true);}else later(beginWriting,2400);

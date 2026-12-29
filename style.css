@@ -309,3 +309,13 @@ body.writing-word #lesson-strip{display:flex!important;width:100%;align-items:ce
 @keyframes lessonRock{0%,100%{transform:rotate(0)}30%{transform:rotate(-12deg) scale(1.12)}70%{transform:rotate(9deg)}}
 @keyframes lessonShine{0%,100%{opacity:0;transform:scale(.62)}50%{opacity:1;transform:scale(1.2)}}
 @media(max-height:470px){#word-scene{height:31vh}#scene-word-picture{font-size:19vh}}
+
+#learner-slot,.lab-controls select{background:white;color:#48316c;font:600 17px var(--round);border:2px solid #d1c6f6;border-radius:15px;padding:8px 12px;min-height:46px;width:100%}
+#welcome .lab-controls{background:#f3efff;text-align:left;border-radius:16px;padding:12px;margin-top:12px;font-size:14px;line-height:1.4}
+#welcome .lab-controls summary{cursor:pointer;font-weight:bold;color:#573b7a}
+#welcome .lab-controls p{color:#463b59;font-size:14px;margin:10px 0}
+#welcome .lab-controls input[type=checkbox]{width:22px;height:22px;vertical-align:middle;accent-color:#6939aa}
+#welcome .lab-controls button{font:600 14px var(--round);background:white;padding:10px;min-height:44px;border-radius:12px;color:#573b7a;margin:4px 2px}
+#lab-report canvas{display:block;margin:8px auto;background:white;border-radius:16px;max-width:100%}
+#welcome #lab-clear{color:#943456}
+#welcome:has(.lab-controls[open]){overflow-y:auto;touch-action:pan-y}

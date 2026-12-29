@@ -4,7 +4,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const KEY = 'alphabet-adventure-v1';
 let saved = { completed:[], sound:true, music:true, animations:!matchMedia('(prefers-reduced-motion: reduce)').matches, difficulty:'gentle', hand:'right',lines:true,accent:'en-US',voice:'' };
 let storageOK = true;
-try { const previous=JSON.parse(localStorage.getItem(KEY)); if(previous && typeof previous==='object') {
+try { const previous=JSON.parse(learnerStore.getItem(KEY)); if(previous && typeof previous==='object') {
  saved.completed=Array.isArray(previous.completed)?previous.completed.filter(x=>/^(upper|lower):[A-Z]$/.test(x)):[];
  for(const k of ['sound','animations','music','adaptive','pencilDirections','autoPencil']) if(typeof previous[k]==='boolean') saved[k]=previous[k];
  if(['left','right'].includes(previous.hand))saved.hand=previous.hand;
@@ -15,7 +15,7 @@ try { const previous=JSON.parse(localStorage.getItem(KEY)); if(previous && typeo
 }} catch { storageOK=false; }
 function cleanPlayerName(value){return String(value||'').normalize('NFC').replace(/[\p{Cc}\p{Cf}<>]/gu,'').trim().replace(/\s+/g,' ').slice(0,32);}
 let playerName='';
-try{playerName=cleanPlayerName(localStorage.getItem('alphabet-player-name'));}catch{}
+try{playerName=cleanPlayerName(learnerStore.getItem('alphabet-player-name'));}catch{}
 function personal(message){return playerName?message.replace(/([.!?])$/,mark=>', '+playerName+mark):message;}
 let current='A', letterCase='upper', stroke=0, progress=0, paths=[], samples=[], inks=[], activePointer=null, lastPoint=null, drawing=false, finished=false, demoRunning=false, demoFrame=0, demoToken=0, audio=null, started=false;
 let lastHint=0, celebrationTimer, movementCredit=0, strokeTravel=0;
@@ -23,7 +23,7 @@ const rewards=['Lovely line! ✨','You’re growing! 🌱','Great tracing! ⭐',
 const coords = e => { const matrix=$('board').getScreenCTM(); if(!matrix)return null;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());return {x:p.x,y:p.y}; };
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function svg(tag,attrs,parent){const el=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))el.setAttribute(k,v);if(parent)parent.append(el);return el;}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(saved));storageOK=true;}catch{storageOK=false;} $('storage-status').textContent=storageOK?'Progress saves automatically on this device.':'Browser storage is unavailable. You can still play, but progress may not be saved.';}
+function save(){try{learnerStore.setItem(KEY,JSON.stringify(saved));storageOK=true;}catch{storageOK=false;} $('storage-status').textContent=storageOK?'Progress saves automatically on this device.':'Browser storage is unavailable. You can still play, but progress may not be saved.';}
 function soundUI(){ $('sound').innerHTML=saved.sound?'♫ <span>Sound on</span>':'♩ <span>Sound off</span>'; $('sound').setAttribute('aria-label',saved.sound?'Mute sounds':'Enable sounds');$('sound').setAttribute('aria-pressed',String(!saved.sound));}
 function unlockAudio(){try{if(!audio||audio.state==='closed')audio=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});window.speechSynthesis?.resume?.();}catch{} }
 function chime(kind='stroke'){if(!saved.sound||!started||!audio)return;const notes=kind==='letter'?[523,659,784,1047]:[659,880];try{notes.forEach((f,i)=>{const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.13;osc.type='sine';osc.frequency.value=f;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.1,t+.02);gain.gain.exponentialRampToValueAtTime(.001,t+.3);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.32);});}catch{}}
@@ -140,10 +140,10 @@ for(const c of ['upper','lower'])$(c).onclick=()=>{adventure=null;refreshAdventu
 $('sound').onclick=()=>{if(demoRunning){stopDemo();markStart();schedulePencilPause();}saved.sound=!saved.sound;unlockAudio();if(!saved.sound)cancelVoices();save();soundUI();if(saved.sound)describe();};$('word-emoji').onclick=$('hear').onclick=()=>{unlockAudio();if(!saved.sound){saved.sound=true;save();soundUI();}describe();};
 function pauseForDialog(){pausePencilRecognition();cancelPencilPause();if(guideMode==='pencil'&&pencilLive){finishPencilShape('pointercancel');pencilTry=null;}$('touch-feedback').setAttribute('visibility','hidden');pauseObservation();document.body.classList.toggle('is-tracing',false);cancelVoices();stopDemo();activePointer=null;drawing=false;lastPoint=null;$('start-marker').setAttribute('visibility','visible');if('speechSynthesis'in window)window.speechSynthesis.cancel();}
 $('stickers').onclick=()=>{pauseForDialog();$('sticker-grid').replaceChildren();for(const [letter,d]of Object.entries(LETTERS)){const unlocked=saved.completed.some(x=>x.endsWith(':'+letter));const el=document.createElement('div');el.className='sticker'+(unlocked?'':' locked');const icon=document.createElement('span');icon.textContent=unlocked?letter:'☆';const caption=document.createElement('b');const cases=[saved.completed.includes('upper:'+letter)?letter:'',saved.completed.includes('lower:'+letter)?letter.toLowerCase():''].filter(Boolean).join(' · ');caption.textContent=unlocked?cases:letter;el.setAttribute('aria-label',unlocked?`${letter}, sticker earned for ${cases}`:`${letter}, not yet earned`);el.append(icon,caption);$('sticker-grid').append(el);}$('sticker-dialog').showModal();};
-$('parent').onclick=()=>{pauseForDialog();showLearningSummary();showProgress();$('practice-appearance').value=guideMode;fillVoices();$('difficulty').value=saved.difficulty;$('animations').checked=saved.animations;save();$('settings-dialog').showModal();};
+$('parent').onclick=()=>{pauseForDialog();learningLab.panel();showLearningSummary();showProgress();$('practice-appearance').value=guideMode;fillVoices();$('difficulty').value=saved.difficulty;$('animations').checked=saved.animations;save();$('settings-dialog').showModal();};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>{$(b.dataset.close).close();schedulePencilPause();};
 $('difficulty').onchange=e=>{saved.difficulty=e.target.value;save();};$('animations').onchange=e=>{saved.animations=e.target.checked;document.body.classList.toggle('no-motion',!saved.animations);save();};
-$('reset').onclick=()=>{if(confirm('Reset all earned stickers on this device? This cannot be undone.')){saved.completed=[];practice={};attempt=null;observations=[];persistObservations();try{localStorage.setItem(PRACTICE_KEY,'{}');}catch{}save();render();$('settings-dialog').close();}};
+$('reset').onclick=()=>{if(confirm('Reset all earned stickers on this device? This cannot be undone.')){saved.completed=[];practice={};attempt=null;observations=[];persistObservations();try{learnerStore.setItem(PRACTICE_KEY,'{}');}catch{}save();render();$('settings-dialog').close();}};
 $('practice-appearance').onchange=e=>{setGuide(e.target.value);render();};$('help').onclick=helpCurrentStroke;
 $('suggested').onclick=startSuggested;
 $('guide-trail').onclick=()=>setGuide('trail');$('guide-dots').onclick=()=>setGuide('dots');
@@ -153,7 +153,7 @@ $('adventure-start').onclick=()=>{unlockAudio();startAdventure();};
 $('animal-sound').hidden=true;
 $('player-name').value=playerName;
 $('player-name').addEventListener('keydown',e=>{if(e.key==='Enter')$('start').onclick();});
-$('start').onclick=()=>{playerName=cleanPlayerName($('player-name').value);try{localStorage.setItem('alphabet-player-name',playerName);}catch{}started=true;document.body.classList.toggle('playing',true);unlockAudio();$('welcome').close();if(window.beginReadingLesson)window.beginReadingLesson();else describe(personal('Are you ready to have fun?')+' ');};$('welcome').addEventListener('cancel',e=>e.preventDefault());
+$('start').onclick=()=>{playerName=cleanPlayerName($('player-name').value);try{learnerStore.setItem('alphabet-player-name',playerName);}catch{}started=true;document.body.classList.toggle('playing',true);unlockAudio();$('welcome').close();if(window.beginReadingLesson)window.beginReadingLesson();else describe(personal('Are you ready to have fun?')+' ');};$('welcome').addEventListener('cancel',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseForDialog();if(audio?.state==='running')audio.suspend().catch(()=>{});}else {if(started&&saved.sound)unlockAudio();schedulePencilPause();}});
 document.body.classList.toggle('no-motion',!saved.animations);soundUI();initAccessibility();initPlayTools();initProgress();initStudio();initRewardPlay();render();$('welcome').showModal();
 

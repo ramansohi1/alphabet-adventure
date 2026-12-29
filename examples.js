@@ -70,11 +70,11 @@ function choosePicture(index){
 // Only quiz summary counts stay on this device; no names or drawings are uploaded.
 function recordPictureResult(game){
  try{
-  const key='alphabet-picture-progress-v1',old=JSON.parse(localStorage.getItem(key)||'{}');
+  const key='alphabet-picture-progress-v1',old=JSON.parse(learnerStore.getItem(key)||'{}');
   const rows=old&&typeof old==='object'&&!Array.isArray(old)?old:{};
   const id=game.key+':'+game.items[game.target].word,row=rows[id]||{};
   rows[id]={completed:Math.min(10000,(Number(row.completed)||0)+1),firstTry:Math.min(10000,(Number(row.firstTry)||0)+(game.errors===0?1:0)),errors:Math.min(10000,(Number(row.errors)||0)+game.errors)};
-  localStorage.setItem(key,JSON.stringify(rows));
+  learnerStore.setItem(key,JSON.stringify(rows));
  }catch{}
 }
 function showRewardThenQuiz(){
@@ -85,7 +85,7 @@ function showRewardThenQuiz(){
 
 function drawPictureProgress(){
  try{
-  const rows=JSON.parse(localStorage.getItem('alphabet-picture-progress-v1')||'{}');
+  const rows=JSON.parse(learnerStore.getItem('alphabet-picture-progress-v1')||'{}');
   const entries=Object.entries(rows).filter(([,r])=>r&&r.completed>0).slice(-6);if(!entries.length)return;
   const panel=chartPanel('Picture vocabulary · recent examples');
   for(const [key,row]of entries){const name=key.split(':').slice(2).join(':');const pct=Math.round(100*(row.firstTry||0)/row.completed);chartBar(panel,name,pct,100,pct+'% first choice');}
