@@ -495,32 +495,38 @@ run('clearPencilRetries();');
 console.log('PASS: transition budgets, held touch/background guards, muted/spoken breaks, stale callbacks and fresh-page timing.');
 {
  vm.runInContext(fs.readFileSync(path.join(root,'words.js'),'utf8'),context);
- run("drawing=false;current='C';saved.sound=false;saved.adaptive=false;");
+ run("drawing=false;current='C';saved.sound=false;saved.adaptive=false;saved.completed=[];saved.difficulty='gentle';document.hidden=false;started=true;");
  get('words-open').onclick();
  const pad=get('words-pad'),slider=get('words-slide');
  for(let i=0;i<12;i++){
    slider.value=98;slider.oninput();
-   const paths=pad.children.filter(el=>el.attrs.transform&&el.attrs['stroke-width']==='45');
-   assert.ok(paths.length>=3);
-   for(const path of paths){
-     const dx=Number(path.attrs.transform.match(/-?\d+/)[0]);
-     const event=n=>{const p=path.getPointAtLength(n);return {clientX:p.x+dx+2,clientY:p.y+1,pointerId:1,button:0};};
-     pad.onpointerdown(event(0));pad.onpointerup(event(0));
-     assert.ok(!get('words-status').textContent.includes('⭐'));
-     pad.onpointerdown(event(0));
-     for(let n=0;n<path.getTotalLength();n+=6){
-       pad.onpointermove(event(n));
-       if(n===60){pad.onpointerup(event(n));pad.onpointerdown(event(n));}
+   assert.equal(get('words-status').textContent,'🗣️ Your turn');
+   const w=pad.attrs['aria-label'],pic=get('words-art').textContent;
+   advanceTask(2400);
+   assert.equal(get('words').open,false);
+   for(const letter of w){
+     assert.equal(run('current'),letter.toUpperCase());
+     assert.equal(run('letterCase'),'lower');
+     assert.equal(get('lesson-word').children.find(el=>el.className==='now').textContent,letter);
+     const lines=run('samples.map(line=>line.slice())');
+     for(const line of lines)traceStroke(line);
+     if(run('guideMode')==='pencil'){
+       get('check-pencil').onclick();
+       if(!run('finished')){
+         run('window.wordWriting.assist()');
+         assert.equal(run('guideMode'),'trail');
+         for(const line of lines)traceStroke(line);
+       }
      }
-     pad.onpointerup(event(path.getTotalLength()));
+     assert.ok(run('finished'),w+' '+letter);
+     scheduled.get(run('celebrationTimer')).fn();
    }
-   assert.ok(get('words-status').textContent.includes('⭐'),pad.attrs['aria-label']);
+   assert.equal(get('words').open,true);
    function advanceTask(ms){
      const job=[...scheduled.entries()].reverse().find(([,v])=>v.ms===ms);
      assert.ok(job);scheduled.delete(job[0]);job[1].fn();
    }
-   const w=pad.attrs['aria-label'],pic=get('words-art').textContent;
-   advanceTask(950);
+   advanceTask(1100);
    for(const answer of [w[1],w[0],pic]){
      const buttons=get('word-tiles').children;
      assert.equal(buttons.length,3);
@@ -536,5 +542,5 @@ console.log('PASS: transition budgets, held touch/background guards, muted/spoke
    assert.equal(JSON.parse(storage.get('alphabet-reading-v1')).length,4*(i+1));
    get('words-next').onclick();
  }
- console.log('PASS: 12 complete lessons, resumed strokes, wrong answers, duplicate taps and separate scores.');
+ console.log('PASS: 12 integrated lessons, full-size letters, wrong answers, duplicate taps and separate scores.');
 }

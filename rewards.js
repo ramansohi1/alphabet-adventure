@@ -31,7 +31,7 @@ function queuePencilRestart(){
   // Never erase underneath a held finger or while a grown-up dialog is open.
   if(!speechDone||activePointer!==null||document.hidden||document.querySelector?.('dialog[open]')){retryTimer=setTimeout(restart,150);return;}
   if(attempt)attempt.restarts=(attempt.restarts||0)+1;
-  openNextPencilAttempt();
+  if(!window.wordWriting?.assist())openNextPencilAttempt();
  };
  retryTimer=setTimeout(restart,900);
 }

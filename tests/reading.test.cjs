@@ -41,9 +41,9 @@ async function test(supported){
    mic.onclick();active.onerror({error:'not-allowed'});assert.match(note.textContent,/permission/);
    mic.onclick();document.hidden=true;events.visibilitychange();assert.ok(active.aborted);
    active.onresult({results:[[{transcript:'cat'}]]});assert.equal(note.hidden,true);
-   document.hidden=false;mic.onclick();get('words-next').onclick();assert.ok(active.aborted);assert.equal(requests,0);
+   document.hidden=false;mic.onclick();get('words-repeat').onclick();assert.ok(active.aborted);assert.equal(requests,0);
  }else{
-   get('words-next').onclick();await settle();assert.equal(requests,1);assert.equal(stopped,1);assert.equal(active,undefined);
+   get('words-repeat').onclick();await settle();assert.equal(requests,1);assert.equal(stopped,1);assert.equal(active,undefined);
  }
 }
 test(true).then(()=>test(false)).then(()=>console.log('PASS: sound sequence, local matching, permission denial, hidden page and delayed microphone cancellation.'));

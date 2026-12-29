@@ -258,3 +258,23 @@ body{background:linear-gradient(135deg,#dff3ff 0%,#fce5f1 52%,#ddf5e7 100%)}
 #mic-note{font-weight:bold;background:#e6f6ff;border-radius:15px;padding:6px;font-size:16px}
 #words-pad{max-height:calc(92vh - 254px)}
 @media(max-height:460px){#words-pad{max-height:36vh}#words:has(#mic-note:not([hidden])) #words-slide{display:none}}
+
+/* One word, one full-size writing surface. */
+#lesson-strip,.topbar>.practice-tools{display:none!important}
+body.writing-word .topbar>:not(#lesson-strip),body.writing-word .letter-panel,
+body.writing-word .card-header,body.writing-word .reward-track,
+body.writing-word .scene-ribbon,body.writing-word .mini-adventure{display:none!important}
+body.writing-word .workspace{grid-template-rows:minmax(0,1fr)!important}
+body.writing-word #lesson-strip{display:flex!important;width:100%;align-items:center;justify-content:center;gap:12px}
+#lesson-strip button,#words #words-close{background:#efe6ff;border-radius:16px;color:#533588;font-size:17px;font-weight:700;min-width:54px;min-height:46px;padding:4px}
+#lesson-exit{margin-right:auto}
+#lesson-listen{margin-left:auto;font-size:25px!important}
+#lesson-picture{font-size:34px}
+#lesson-word{display:flex;gap:5px;font:700 36px/1.15 var(--round)}
+#lesson-word span{color:#827590;min-width:38px;text-align:center;border-radius:12px}
+#lesson-word .made{color:#087450;background:#cdf4df}
+#lesson-word .now{color:white;background:#6941ad;box-shadow:0 3px #492b84}
+#words::backdrop{background:#ede8fa}
+#words[open]{width:min(96vw,1050px);max-width:96vw}
+#words-pad{height:min(48vw,52vh,495px)}
+@media(max-width:380px){#lesson-strip{gap:4px!important}#lesson-word span{min-width:30px}}

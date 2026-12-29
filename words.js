@@ -1,9 +1,9 @@
-// A separate guided game. Word practice never changes handwriting scores.
+// Reading choices and completed handwriting are tracked separately.
 (()=>{
  const deck=[['cat','🐱'],['sun','☀️'],['dog','🐶'],['hat','🎩'],['map','🗺️'],['cup','☕'],['bed','🛏️'],['fox','🦊'],['bus','🚌'],['hen','🐔'],['rat','🐀'],['pot','🍲']];
  const dialog=$('words'),pad=$('words-pad'),slider=$('words-slide'),status=$('words-status');
  const colors=['#7252c0','#bc317c','#007969'];
- let index=0,parts=[],step=0,offset=0,owner=null,marker,phase;
+ let index=0,parts=[],phase;
  const word=()=>deck[index][0];
  function node(name,attrs){
    const el=document.createElementNS('http://www.w3.org/2000/svg',name);
@@ -36,7 +36,7 @@
    const box=$('reading-report');box.replaceChildren();
    const line=text=>{const el=document.createElement('p');el.textContent=text;box.append(el);};
    line('📖 Word practice · last 240 completed activities');
-   line('Guided words traced: '+history.filter(r=>r.skill==='trace').length);
+   line('Words written: '+history.filter(r=>r.skill==='trace').length);
    for(const [skill,label] of [['build','Missing vowel'],['sound','First sound'],['story','Story picture']]){
      const rows=history.filter(r=>r.skill===skill), hits=rows.filter(r=>r.first).length;
      line(label+' · '+hits+' / '+rows.length+' on first choice');
@@ -73,13 +73,14 @@
  function later(fn,ms){
    clearTimeout(timer);
    const token=round;
-   timer=setTimeout(()=>{if(token===round&&dialog.open)fn();},ms);
+   timer=setTimeout(()=>{if(token!==round||!dialog.open)return;if(document.hidden){later(fn,500);return;}fn();},ms);
  }
  function tile(text,label,click,parent=tiles){
    const b=document.createElement('button');b.textContent=text;b.setAttribute('aria-label',label);b.onclick=click;parent.append(b);return b;
  }
  function screen(name,n){
-   quiet();mic.hidden=name!=="reward";phase=name;route(n);owner=null;mistake=false;task.hidden=false;pad.hidden=true;slider.hidden=true;
+   $('words-next').setAttribute('aria-label','Next word');$('words-next').textContent='➜';
+   quiet();mic.hidden=true;phase=name;route(n);mistake=false;task.hidden=false;pad.hidden=true;slider.hidden=true;
    pad.style.display='none';tiles.replaceChildren();clue.replaceChildren();status.textContent='';
  }
  function ask(skill,options,answer,prompt,next){
@@ -129,11 +130,7 @@
  }
  function reward(){
    screen('reward',5);art.textContent=deck[index][1];clue.textContent=word();status.textContent='🌟';
-   tile('✏️','Write the middle letter in Pencil mode',()=>{
-     dialog.close();stopTargetPractice();adventure=null;refreshAdventure();randomMode=false;updateRandomUI();
-     letterCase='lower';current=word()[1].toUpperCase();setGuide('pencil');render();describe();
-   });
-   
+   later(advanceWord,3000);
    speak('You made '+word()+'!');chime('letter');
  }
  function advanceWord(){
@@ -171,7 +168,7 @@
  function silence(){
    voiceRun++;chain=Promise.resolve();
    if(playing){try{playing.stop();}catch{}playing=null;}
-   if(phase==='trace')for(const part of parts)part.guide.setAttribute('stroke','#ded9f2');
+
  }
  function blend(to,finish=false){
    if(!saved.sound)return;
@@ -183,15 +180,15 @@
        if(run!==voiceRun||!audio||typeof letterSounds==='undefined')return;
        const buffer=await clip(w[i]);
        if(run!==voiceRun)return;
-       for(const part of parts)part.guide.setAttribute('stroke',part.i===i?colors[i]:phase==='trace'?'#ded9f2':'#a399bc');
+       for(const part of parts)part.guide.setAttribute('stroke',part.i===i?colors[i]:'#a399bc');
        await playBuffer(buffer,run);
        await new Promise(resolve=>setTimeout(resolve,115));
      }).catch(()=>{});
    }
    if(finish)chain=chain.then(()=>{
      if(run!==voiceRun)return;
-     for(const part of parts)part.guide.setAttribute('stroke',phase==='trace'?'#ded9f2':colors[part.i]);
-     say(w+'.'+(phase==='trace'?' Follow the gold dot.':''));
+     for(const part of parts)part.guide.setAttribute('stroke',colors[part.i]);
+     if(phase==='repeat')yourTurn();else say(w+'.');
    });
  }
  function labelMic(){
@@ -228,6 +225,7 @@
  function feedback(id,text,spoken){
    if(session!==id)return;
    stopListening();message(text);if(spoken)say(spoken);
+   if(phase==='repeat')later(beginWriting,text.includes('⭐')?1700:4500);
  }
  function check(id,w){
    try{
@@ -274,19 +272,20 @@
  }
  mic.onclick=()=>{
    const busy=mic.getAttribute('aria-pressed')==='true';
-   quiet();if(busy)return;
+   clearTimeout(timer);quiet();if(busy){if(phase==='repeat')later(beginWriting,1800);return;}
    if(!saved.sound){message('Turn sound on first.');return;}
    unlockAudio();mic.setAttribute('aria-pressed','true');mic.textContent='⏹️';
    if(local){message('🎤 Say it!');check(session,word());}
    else if(window.MediaRecorder&&window.navigator?.mediaDevices?.getUserMedia)replay(session);
    else feedback(session,'Read aloud with a grown-up.');
  };
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)quiet();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open){quiet();if(phase==='repeat')clearTimeout(timer);}else if(dialog.open&&phase==='repeat')yourTurn();});
 
- function reset(){
-   quiet();crossed=0;mic.hidden=false;
+ function reset(greet=false){
+   quiet();crossed=0;mic.hidden=true;
+   $('words-next').setAttribute('aria-label','Next word');$('words-next').textContent='➜';
    clearTimeout(timer);round++;route(0);mistake=false;task.hidden=true;pad.hidden=false;pad.style.display='block';slider.hidden=false;
-   phase='read';owner=null;parts=[];pad.replaceChildren();
+   phase='read';parts=[];pad.replaceChildren();
    slider.disabled=false;slider.value=0;slider.style.setProperty('--fill','0%');
    art.textContent='📖';status.textContent='☝️ Slide →';
    pad.setAttribute('aria-label',word());
@@ -296,20 +295,11 @@
      for(const d of LETTERS[letter.toUpperCase()].lower){
        const attrs={d,transform:'translate('+shift+' 0)',fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
        const guide=node('path',{...attrs,stroke:'#a399bc','stroke-width':31});
-       const length=guide.getTotalLength();
-       const ink=node('path',{...attrs,stroke:colors[i],'stroke-width':32,'stroke-dasharray':length,'stroke-dashoffset':length});
-       parts.push({guide,ink,length,shift,i});
+       parts.push({guide,i});
      }
    });
-   marker=node('circle',{r:31,fill:'#ffbb34',stroke:'#532976','stroke-width':8,visibility:'hidden'});
-   cue=word()+'.';unlockAudio();say('Slide and say the sounds.');
- }
- function point(part,n){
-   const p=part.guide.getPointAtLength(n);return {x:p.x+part.shift,y:p.y};
- }
- function mark(){
-   const p=point(parts[step],offset);
-   marker.setAttribute('cx',p.x);marker.setAttribute('cy',p.y);marker.setAttribute('visibility','visible');
+
+   cue=word()+'.';unlockAudio();say((greet===true?personal('Are you ready to have fun?')+' ':'')+'Slide and say the sounds.');
  }
  slider.oninput=()=>{
    if(phase!=='read')return;
@@ -319,54 +309,94 @@
    const count=v>=94?3:v>64?3:v>32?2:v>0?1:0;
    if(count<crossed){silence();crossed=Math.max(0,count-1);}
    if(v<94){if(count>crossed)blend(count);return;}
-   phase='trace';slider.value=100;slider.disabled=true;slider.style.setProperty('--fill','100%');
-   for(const p of parts){p.guide.setAttribute('stroke','#ded9f2');p.guide.setAttribute('stroke-width',45);}
-   route(1);art.textContent=deck[index][1];step=offset=0;mark();status.textContent='✏️ Trace';cue=word()+'. Follow the gold dot.';blend(3,true);
+   phase='repeat';slider.hidden=true;mic.hidden=!saved.sound;
+   $('words-next').setAttribute('aria-label','Start writing');$('words-next').textContent='✍️';
+   art.textContent=deck[index][1];status.textContent='🗣️ Your turn';
+   if(saved.sound){later(beginWriting,11000);blend(3,true);}else later(beginWriting,2400);
  };
- function move(e){
-   if(phase!=='trace'||e.pointerId!==owner)return;
-   const pt=new DOMPoint(e.clientX,e.clientY);
-   const pos=pt.matrixTransform(pad.getScreenCTM().inverse()),part=parts[step];
-   const dist=n=>{const p=point(part,n);return Math.hypot(pos.x-p.x,pos.y-p.y);};
-   let best=offset,error=dist(offset);
-   if(error>135)return;
-   for(let n=offset+3;n<=Math.min(offset+108,part.length);n+=3){
-     const d=dist(n);if(d<error){best=n;error=d;}
-   }
-   if(error>57||best===offset)return;
-   offset=best;part.ink.setAttribute('stroke-dashoffset',part.length-offset);
-   if(offset+16<part.length){mark();return;}
-   part.ink.setAttribute('stroke-dashoffset',0);step++;offset=0;owner=null;
-   if(step===parts.length){
-     quiet();mic.hidden=true;phase='done';record('trace');later(build,950);marker.setAttribute('visibility','hidden');status.textContent='⭐ '+word()+' ⭐';say(word()+'!');chime('letter');
-     if(saved.animations&&$('words-art').animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-       $('words-art').animate([{transform:'scale(1)'},{transform:'scale(1.3) rotate(10deg)'},{transform:'scale(1)'}],450);
-   }else{mark();if(parts[step].i!==part.i)chime();}
+ // The reading card and the main writing board share one lesson.
+ let position=0,previous=null;
+ const ribbon=$('lesson-word');
+ function restore(){
+   if(!previous)return;
+   document.body.classList.toggle('writing-word',false);
+   current=previous.current;letterCase=previous.letterCase;
+   setGuide(previous.guideMode);previous=null;render();fitPaper();
  }
- pad.onpointerdown=e=>{
-   if(phase!=='trace'||owner!==null||e.button!==0)return;
-   const pos=new DOMPoint(e.clientX,e.clientY).matrixTransform(pad.getScreenCTM().inverse());
-   const target=point(parts[step],offset);
-   if(Math.hypot(pos.x-target.x,pos.y-target.y)>78)return;
-   if(mic.getAttribute('aria-pressed')==='true')quiet();
-   owner=e.pointerId;pad.setPointerCapture(owner);
+ function writeLetter(guided=false){
+   
+   current=word()[position].toUpperCase();letterCase='lower';
+   const familiar=saved.completed.includes('lower:'+current);
+   setGuide(!guided&&familiar?'pencil':'trail');
+   ribbon.replaceChildren();
+   [...word()].forEach((letter,i)=>{
+     const span=document.createElement('span');span.textContent=letter;
+     span.className=i===position?'now':i<position?'made':'';
+     ribbon.append(span);
+   });
+   $('lesson-picture').textContent=deck[index][1];
+   render();fitPaper();
+   silence();
+   const id=voiceRun, prompt=(guideMode==='pencil'?'Write ':'Trace ')+spokenLetter(current)+'.';
+   if(!saved.sound||!audio||typeof letterSounds==='undefined'){say(prompt);return;}
+   clip(word()[position]).then(buffer=>playBuffer(buffer,id)).catch(()=>{}).then(()=>{
+     if(id===voiceRun&&phase==='writing'&&!drawing&&!demoRunning&&!finished)say(prompt);
+   });
+ }
+ function beginWriting(){
+   if(phase!=='repeat'||!dialog.open||document.hidden)return;
+   clearTimeout(timer);quiet();phase='writing';position=0;
+   previous={current,letterCase,guideMode};
+   stopTargetPractice();adventure=null;refreshAdventure();randomMode=false;updateRandomUI();
+   document.body.classList.toggle('writing-word',true);
+   dialog.close();writeLetter();
+ }
+ function leaveBoard(){
+   phase='idle';silence();clearTimeout(celebrationTimer);pauseForDialog();restore();
+ }
+ $('lesson-exit').onclick=leaveBoard;
+ $('lesson-listen').onclick=()=>{unlockAudio();say(word()+'. '+spokenLetter(current)+'.');};
+ window.wordWriting={
+   finished(){
+     if(phase!=='writing')return false;
+     if(position<word().length-1){position++;chime();writeLetter();}
+     else{
+       phase='done';restore();dialog.showModal();route(2);mistake=false;record('trace');
+       screen('done',2);clue.textContent=word();status.textContent='⭐ '+word()+' ⭐';
+       chime('letter');say(word()+'!');later(build,1100);
+     }
+     return true;
+   },
+   assist(){
+     if(phase!=='writing')return false;
+     writeLetter(true);return true;
+   }
  };
- pad.onpointermove=move;
- pad.onpointerup=e=>{move(e);if(owner===e.pointerId)owner=null;};
- pad.onpointercancel=pad.onlostpointercapture=e=>{if(owner===e.pointerId)owner=null;};
- $('words-open').onclick=()=>{
-   if(drawing)return;
-   pauseForDialog();const match=deck.findIndex(([w])=>w.startsWith(current.toLowerCase()));
+ function yourTurn(){
+   if(phase!=='repeat'||!dialog.open)return;
+   const token=round;
+   const wait=()=>{if(token===round&&phase==='repeat'&&mic.getAttribute('aria-pressed')!=='true')later(beginWriting,3200);};
+   if(!say(word()+'. Your turn!',wait,wait))wait();
+ }
+ function openLesson(greet=false){
+   if(drawing||dialog.open)return;
+   pauseForDialog();
+   const match=deck.findIndex(([w])=>w.startsWith(current.toLowerCase()));
    if(match>=0)index=match;
-   cursor=index;turn=0;dialog.showModal();reset();
- };
+   cursor=index;turn=0;dialog.showModal();reset(greet);
+ }
+ $('words-open').onclick=openLesson;
+ window.beginReadingLesson=()=>openLesson(true);
  $('words-close').onclick=()=>dialog.close();
- dialog.onclose=()=>{quiet();clearTimeout(timer);round++;owner=null;cancelVoices();};
+ dialog.onclose=()=>{
+   if(phase==='writing'||dialog.open)return;
+   phase='idle';quiet();clearTimeout(timer);round++;
+ };
  $('words-hear').onclick=()=>{
-   quiet();unlockAudio();
-   if(phase==='read'||phase==='trace'||phase==='reward'){crossed=0;blend(3,true);}
+   if(phase==='repeat')later(beginWriting,11000);quiet();unlockAudio();
+   if(phase==='read'||phase==='repeat'||phase==='reward'){crossed=0;blend(3,true);}
    else speak(cue);
  };
  $('words-repeat').onclick=reset;
- $('words-next').onclick=advanceWord;
+ $('words-next').onclick=()=>phase==='repeat'?beginWriting():advanceWord();
 })();
