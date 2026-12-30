@@ -90,7 +90,14 @@ function classifyPencil(strokes,wanted,kind,level='gentle'){
  // the ranking score. Allow agreement between strong geometry and a clear winner.
  // This is prompt-independent, Gentle-only, and still requires every part.
  const strongGeometry=level==='gentle'&&best.score>=.80&&gap>=.15&&bestMatch.coverage>=.96&&bestMatch.precision>=.96&&bestMatch.parts.every(p=>p>=.94);
- const base=bestMatch.pass&&((best.score>=.86&&gap>=.035)||strongGeometry);
+ // A child's almost-closed lowercase o may be an excellent shape even
+ // when its rank score narrowly misses the usual threshold. Require a near
+ // loop, a clear independent O winner and high two-way coverage; never
+ // relax C discrimination or the Focused setting.
+ const loopInk=best.letter==='O'&&kind==='lower'&&level==='gentle'?cleanPencilInk(strokes):[];
+ const loop=loopInk.find(s=>{const box=shapeBounds(s);return box.size>24&&Math.min(box.width,box.height)/box.size>.55&&distance(s[0],s.at(-1))<=box.size*.27&&shapeLength([s])>=box.size*2.3;});
+ const strongLoop=!!loop&&best.score>=.80&&gap>=.035&&bestMatch.coverage>=.96&&bestMatch.precision>=.94&&bestMatch.parts.every(p=>p>=.94);
+ const base=bestMatch.pass&&((best.score>=.86&&gap>=.035)||strongGeometry||strongLoop);
  const visual=!base&&level==='gentle'&&silhouetteAgreement(strokes,best,gap,bestMatch);
  const certain=base||visual;
  let state='uncertain',recognized=null;

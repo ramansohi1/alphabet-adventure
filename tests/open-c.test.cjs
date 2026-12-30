@@ -10,3 +10,11 @@ for(const kind of ['upper','lower'])for(const opening of [35,45,55]){
  assert.notEqual(kernel.classifyPencil([ink[0].map(p=>({x:600-p.x,y:p.y}))],'C',kind).state,'correct','Mirrored C is not accepted');
 }
 console.log('PASS: synthetic open C variants in both cases, shifted outside guides; confusable letters, short arcs and reversed C rejected.');
+
+// Synthetic near-closed wobbly lowercase o, independently ranked first.
+const loop=[Array.from({length:64},(_,i)=>{const a=(10+340*i/63)*Math.PI/180;return {x:300+92*Math.cos(a)+8*Math.sin(i*.51),y:270+89*Math.sin(a)+8*Math.cos(i*.43)};})];
+assert.equal(kernel.classifyPencil(loop,'O','lower','gentle').state,'correct');
+assert.notEqual(kernel.classifyPencil(loop,'O','lower','focused').state,'correct');
+for(const other of ['A','C','G','Q'])assert.notEqual(kernel.classifyPencil(loop,other,'lower').state,'correct');
+assert.notEqual(kernel.classifyPencil([loop[0].slice(0,40)],'O','lower').state,'correct');
+console.log('PASS: gentle near-closed o acceptance, strict mode and competing letters preserved.');

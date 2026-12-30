@@ -13,7 +13,7 @@ function notePencilCheck(decision,ink,revision){
  if(!attempt)return;
  const checks=attempt.checks||(attempt.checks=[]);if(checks.at(-1)?.revision===revision)return;
  learningLab.sample(ink,practiceKey(),decision);
- const placement=pencilPlacement(ink,samples),check={number:(attempt.checkCount||0)+1,revision,shape:Math.round(decision.match.score*100),state:decision.state,placement};
+ const placement=pencilPlacement(ink,samples),check={number:(attempt.checkCount||0)+1,revision,shape:Math.round(decision.match.score*100),state:decision.state,ranking:decision.ranked??null,placement};
  attempt.checkCount=check.number;checks.push(check);attempt.checks=checks.slice(-8);attempt.placement=placement;
  const old=attempt.bestCheck;
  if(!old||(check.state==='correct'&&old.state!=='correct')||(check.state===old.state&&check.shape>old.shape)|| (check.state!=='correct'&&old.state!=='correct'&&check.shape>old.shape))attempt.bestCheck=check;
