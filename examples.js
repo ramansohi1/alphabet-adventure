@@ -52,7 +52,7 @@ function choosePicture(index){
  const game=pictureGame;
  if(!game||!finished||game.key!==letterCase+':'+current||game.solved)return;
  const item=game.items[index];if(!item)return;
- unlockAudio();
+ unlockAudio();learningLab.event('answer_attempt',{activity:'letter-picture',skill:game.key,correct:index===game.target,choice:index,target:game.target});
  const buttons=game.buttons;
  if(index===game.target){
   game.solved=true;recordPictureResult(game);

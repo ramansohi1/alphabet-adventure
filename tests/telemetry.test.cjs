@@ -1,0 +1,32 @@
+// Synthetic inputs only; exercise real app handlers and diagnostic correlation.
+const fs=require('node:fs');
+const source=fs.readFileSync(__dirname+'/tracing.test.cjs','utf8');
+const setup=source.slice(0,source.indexOf("for(const difficulty of"));
+const cases = `
+const key='alphabet-lab-v1';
+get('lab-opt').checked=true;get('lab-opt').onchange();
+run("current='C';letterCase='upper';guideMode='trail';render();");
+traceStroke(run('samples[0]'));run('learningLab.flush()');
+let data=JSON.parse(storage.get(key)),marks=data.events.filter(e=>e.type==='stroke');
+assert.equal(marks.length,1);assert.equal(marks[0].skill,'upper:C');assert.ok(marks[0].travel>0);
+assert.equal(marks[0].points,undefined,'No drawing paths without separate opt-in');
+assert.ok(data.events.some(e=>e.type==='page'&&e.id===marks[0].pageId));
+get('lab-draw').checked=true;get('lab-draw').onchange();
+run("current='O';letterCase='lower';guideMode='pencil';render();");
+traceStroke(run('samples[0]'));run('assessPencilShape();learningLab.flush()');
+data=JSON.parse(storage.get(key));const check=data.events.find(e=>e.type==='recognition'),sample=data.examples[0];
+assert.ok(check&&Number.isFinite(check.durationMs)&&check.state==='correct');
+assert.equal(sample.checkId,check.id);assert.equal(sample.pageId,check.pageId);
+assert.ok(data.events.filter(e=>e.type==='stroke').at(-1).points.flat().every(n=>n>=0&&n<=63));
+run("render();");const pts=run('samples[0]');event('pointerdown',pts[0]);event('pointermove',pts[4]);event('pointercancel',pts[4]);
+const slowBefore=run('learningLab.diagnostics().slowChecks');
+run("learningLab.event('touch',{action:'overlap',contacts:2});learningLab.event('recognition',{state:'uncertain',shape:96,durationMs:1700});learningLab.flush()");
+const diag=run('learningLab.diagnostics()');
+assert.equal(diag.interruptedStrokes,1);assert.equal(diag.overlapEvents,1);assert.equal(diag.highShapeDisagreements,1);assert.equal(diag.slowChecks,slowBefore+1);
+get('lab-draw').checked=false;get('lab-draw').onchange();
+run('render();');traceStroke(run('samples[0]'));run('learningLab.flush()');
+data=JSON.parse(storage.get(key));assert.equal(data.events.filter(e=>e.type==='stroke').at(-1).points,undefined);
+assert.equal(data.examples.length,1,'No new sketches after drawing consent revoked');
+console.log('PASS: trace and pencil stroke tracking, page and check correlation, consent, cancellations and system diagnostics.');
+`;
+require('node:vm').runInThisContext('(function(require,__dirname){'+setup+cases+'})')(require,__dirname);

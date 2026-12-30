@@ -117,3 +117,7 @@ Gentle mode now accepts agreement between a strong geometric match and an unambi
 Teaching rationale: the IES practice guide recommends demonstrating letter formation and practice from memory (https://ies.ed.gov/ncee/WWC/PracticeGuide/17/Published). The crayon-to-pencil routine is a product adaptation, not a validated preschool intervention; real-paper practice is still necessary.
 
 Additional checks: `node tests/open-c.test.cjs`, `node tests/recognition-agreement.test.cjs`, and the existing tracing, coaching, Watch and picture-game suites. Integration checks cover off-guide success, placement summaries, check deduplication, fresh tries and the whole practice round.
+
+### Practice telemetry (schema 2)
+
+See [telemetry schema and privacy](docs/telemetry-schema.md) for the opt-in local event model, retention limits and diagnostic interpretation. For offline review of an export, run `python tools/analyze_practice.py path/to/practice-data.json`. Do not commit learner data.

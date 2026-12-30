@@ -12,7 +12,7 @@ function notePencilDifficulty(decision,revision){
 }
 function queuePencilRestart(){
  if(finished||guideMode!=='pencil'||retryPending)return;
- stopDemo();pausePencilRecognition();cancelPencilPause();
+ learningLab.event('page_retry',{reason:'automatic',outcome:pencilDecision?.state??null});learningLab.endGesture('transition');stopDemo();pausePencilRecognition();cancelPencilPause();
  if(pencilLive?.length>1){pencilStrokes.push(pencilLive);pencilGestures.push(pencilGestureStart);}
  pencilLive=null;pencilLocked=true;drawing=false;pencilTry=null;retryPending=true;
  pauseObservation();document.body.classList.toggle('is-tracing',false);
