@@ -24,9 +24,13 @@ const learningLab=(()=>{
  function scores(){
    const skills=new Map();
    for(const e of data.events){
-     if(!e.skill||typeof e.success!=='boolean')continue;
+     if(!e.skill)continue;
+     // Revisit repeated low-shape uncertainty gently, without calling it a
+     // wrong letter. High-shape recognition disagreement is a system issue.
+     const uncertain=e.type==='writing'&&!e.completed&&e.outcome==='uncertain'&&Number.isFinite(e.shape)&&e.shape<90;
+     if(typeof e.success!=='boolean'&&!uncertain)continue;
      const row=skills.get(e.skill)||{yes:0,no:0};
-     row.yes=row.yes*.8+Number(e.success);row.no=row.no*.8+Number(!e.success);
+     row.yes=row.yes*.8+Number(e.success===true);row.no=row.no*.8+(uncertain ? .35 : Number(e.success===false));
      skills.set(e.skill,row);
    }
    return [...skills].map(([skill,{yes,no}])=>({skill,review:(no+1)/(2+yes+no)})).sort((a,b)=>b.review-a.review);
@@ -45,35 +49,44 @@ const learningLab=(()=>{
    data.events.push({id:++data.serial,visit,type,...fields});
    data.events=data.events.slice(-400);saveData();
  }
- function writing(a,completed){
-   if(!enabled||!a||(!a.samples&&!a.starts&&!a.checkCount))return;
+ function writingFields(a,completed){
    const checks=a.checks||[];
    const struggled=checks.some(c=>['uncertain','different'].includes(c.state));
    // A recognition miss is a reason to revisit, never a verified wrong letter.
    const success=completed?!struggled&&!a.helps:undefined;
-   event('writing',{skill:a.key,mode:a.mode,completed,success,checks:a.checkCount||0,
+   return {skill:a.key,mode:a.mode,completed,success,checks:a.checkCount||0,
      outcome:a.recognition||null,helps:a.helps,activeMs:Math.round(a.activeMs),samples:a.samples,
-     distance:Math.round(a.travel||0),shape:a.shapeMatch??null,placement:a.placement?.band??null});
+     distance:Math.round(a.travel||0),shape:a.shapeMatch??null,placement:a.placement?.band??null,
+     coverage:a.shapeCoverage??null,precision:a.shapePrecision??null,tryNumber:a.tryNumber??null,
+     ranking:checks.at(-1)?.ranking??null};
+ }
+ function writing(a,completed){
+   if(!enabled||!a||(!a.samples&&!a.starts&&!a.checkCount))return;
+   event('writing',writingFields(a,completed));
  }
  function stroke(points,kind){
    if(!enabled||!points.length)return;
    const length=shapeLength([points]),box=shapeBounds(points);
    event('stroke',{skill:kind,travel:Math.round(length),width:Math.round(box.width),height:Math.round(box.height)});
  }
- function sample(ink,target,decision){
-   if(!enabled||!capture||!ink.length)return;
+ function simplifiedInk(ink){
+   if(!ink.length)return;
    const points=ink.flat();if(points.length<3)return;
    const box=shapeBounds(points);if(box.size<24)return;
    // Quantize to a relative 64x64 square. No screen coordinates, pressure or timing.
    const coord=(v,c)=>Math.min(63,Math.max(0,Math.round(31.5+60*(v-c)/box.size)));
-   const strokes=ink.slice(0,16).map(s=>{
+   return ink.slice(0,16).map(s=>{
      const count=Math.min(64,s.length);
      return Array.from({length:count},(_,i)=>{
        const p=s[Math.round(i*(s.length-1)/Math.max(1,count-1))];
        return [coord(p.x,box.x),coord(p.y,box.y)];
      });
    });
-   data.examples.push({id:++data.serial,visit,target,state:decision.state,modelGuess:decision.recognized||null,label:null,strokes});
+ }
+ function sample(ink,target,decision){
+   if(!enabled||!capture)return;
+   const strokes=simplifiedInk(ink);if(!strokes)return;
+   data.examples.push({id:++data.serial,visit,target,state:decision.state,modelGuess:decision.recognized||null,label:null,ranking:decision.ranked??null,strokes});
    data.examples=data.examples.slice(-40);saveData();
  }
  function panel(){
@@ -117,9 +130,20 @@ const learningLab=(()=>{
    draw.onchange=()=>{capture=enabled&&draw.checked;};
    by('lab-stop').onclick=()=>{opt.checked=false;opt.onchange();panel();by('lab-warning').textContent='Collection stopped.';};
    by('lab-download').onclick=()=>{
-     const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
-     const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='practice-data.json';link.click();
-     setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+     // Include the current page without ending or duplicating the attempt.
+     const payload={...data,appVersion:50};
+     if(enabled&&typeof attempt!=='undefined'&&attempt&&(attempt.samples||attempt.starts||attempt.checkCount)){
+       payload.inProgress={visit,...writingFields(attempt,false)};
+       if(capture&&attempt.mode==='pencil'&&typeof pencilStrokes!=='undefined'){
+         const ink=[...pencilStrokes,...(pencilLive?.length?[pencilLive]:[])];
+         const strokes=simplifiedInk(ink);if(strokes)payload.inProgress.strokes=strokes;
+       }
+     }
+     const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
+     const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='practice-data.json';
+     const host=by('lab-download').closest?.('dialog');host?.append(link);link.click();link.remove?.();
+     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+     by('lab-warning').textContent='Export requested. Your practice is still open.';
    };
    by('lab-clear').onclick=()=>{
      if(!confirm('Delete this learner’s optional events, drawings and review model? Regular progress stays.'))return;

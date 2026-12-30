@@ -335,3 +335,12 @@ body.writing-word #lesson-strip{display:flex!important;width:100%;align-items:ce
  @keyframes uncoverHint{30%{transform:translate(-85%,-36%)}70%{transform:translate(-15%,-36%)}}
 }
 @media(max-height:440px){#words #shared-line button{font-size:22px;min-height:40px}#shared-line{padding:0}}
+
+/* Keep parent access visible during both halves of the lesson. */
+#lesson-parent,#words-parent{min-width:44px;min-height:44px;background:#efe6ff;color:#533588;border-radius:14px;font-size:22px}
+#lesson-parent{flex:0 0 auto}
+#settings-dialog .lab-controls{background:#f3efff;margin:12px 0;text-align:left}
+#settings-dialog .lab-controls label{display:block;margin:10px 0;line-height:1.5}
+#settings-dialog .lab-controls button{min-height:44px;padding:8px 12px;margin:4px;background:white;border-radius:12px;color:#533588}
+#settings-dialog #lab-download{background:#6941ad;color:white;font-weight:700}
+@media(max-width:430px){body.writing-word #lesson-strip{gap:4px!important}#lesson-strip button{min-width:42px}#lesson-picture{font-size:26px}#lesson-word{font-size:28px;gap:2px}#lesson-word span{min-width:28px}#lesson-listen{font-size:20px!important}}

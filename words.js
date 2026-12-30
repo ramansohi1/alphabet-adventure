@@ -78,7 +78,7 @@
  function later(fn,ms){
    clearTimeout(timer);
    const token=round;
-   timer=setTimeout(()=>{if(token!==round||!dialog.open)return;if(document.hidden){later(fn,500);return;}fn();},ms);
+   timer=setTimeout(()=>{if(token!==round||!dialog.open)return;if(document.hidden||$('settings-dialog').open){later(fn,500);return;}timer=null;fn();},ms);
  }
  function tile(text,label,click,parent=tiles){
    const b=document.createElement('button');b.textContent=text;b.setAttribute('aria-label',label);b.onclick=click;parent.append(b);return b;
@@ -423,7 +423,7 @@
    });
  }
  function beginWriting(){
-   if(phase!=='repeat'||!dialog.open||document.hidden)return;
+   if(phase!=='repeat'||!dialog.open||document.hidden||$('settings-dialog').open)return;
    clearTimeout(timer);quiet();phase='writing';position=0;
    previous={current,letterCase,guideMode};
    stopTargetPractice();adventure=null;refreshAdventure();randomMode=false;updateRandomUI();
@@ -437,6 +437,8 @@
  $('lesson-listen').onclick=()=>{unlockAudio();say(word()+'. '+spokenLetter(current)+'.');};
  window.wordWriting={
    active(){return phase==='writing';},
+   pauseForParent(){if(dialog.open)quiet();else if(phase==='writing')silence();},
+   resumeFromParent(){if(dialog.open&&phase==='repeat'&&!timer)later(beginWriting,3200);},
    finished(){
      if(phase!=='writing')return false;
      if(position<word().length-1){position++;chime();writeLetter();}

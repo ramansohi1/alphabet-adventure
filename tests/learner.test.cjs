@@ -13,7 +13,7 @@ function start(n){
    distance:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)});
  const run=s=>vm.runInContext(s,ctx);
  for(const f of ['pencil-shape','learner'])run(fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8'));
- return {get,events,store:run('learnerStore'),lab:run('learningLab'),enable(id='lab-opt'){get(id).checked=true;get(id).onchange()}};
+ return {get,events,run,store:run('learnerStore'),lab:run('learningLab'),enable(id='lab-opt'){get(id).checked=true;get(id).onchange()}};
 }
 async function test(){
  const a=start(1),b=start(2);
@@ -37,12 +37,18 @@ async function test(){
  controls.at(-3).value='c';controls.at(-2).onclick();
  a.get('lab-download').onclick();
  const raw=await exported.text(),payload=JSON.parse(raw);
+ assert.equal(payload.appVersion,50);const persisted=JSON.stringify({schema:payload.schema,events:payload.events,examples:payload.examples,serial:payload.serial});
  assert.equal(payload.examples[0].label,'c');
  assert.ok(payload.examples[0].strokes.flat(2).every(x=>x>=0&&x<=63));
  assert.deepEqual(payload.events.map(e=>e.type),['stroke','tap','speech','writing','writing']);
  assert.doesNotMatch(raw,/TestPrivate|transcript|audio|303|434/);
- a.get('lab-stop').onclick();a.lab.event('lesson',{word:'dog'});assert.equal(database.get(key),raw);
- const reload=start(1);reload.lab.event('lesson',{word:'hen'});assert.equal(database.get(key),raw);
+ a.run("var attempt={key:'lower:C',mode:'pencil',samples:3,activeMs:100,travel:40};pencilLive=null;pencilStrokes=[[{x:10,y:10},{x:50,y:20},{x:60,y:40}]];");
+ a.get('lab-download').onclick();const live=JSON.parse(await exported.text());
+ assert.equal(live.inProgress.skill,'lower:C');assert.equal(live.inProgress.completed,false);
+ assert.equal(live.inProgress.strokes.length,1);assert.equal(live.events.length,payload.events.length);
+ assert.equal(database.get(key),persisted,'Export must not finalize or double count current practice');
+ a.get('lab-stop').onclick();a.lab.event('lesson',{word:'dog'});assert.equal(database.get(key),persisted);
+ const reload=start(1);reload.lab.event('lesson',{word:'hen'});assert.equal(database.get(key),persisted);
  b.enable();b.enable('lab-draw');
  for(let i=0;i<405;i++)b.lab.event('lesson',{word:'dog'});
  for(let i=0;i<45;i++)b.lab.sample(ink,'lower:C',{});
