@@ -64,7 +64,6 @@ function matchPencilShape(drawn,template,level='gentle'){
  return {pass,coverage,precision,score,parts,alignment:{scale,ink:ib,target:tb},deviation:distances.reduce((a,b)=>a+b,0)/distances.length};
 }
 function finishPencilShape(type){
- if(type==='pointerup'&&pencilLive?.length)learningLab.stroke(pencilLive,practiceKey());
  if(pencilLive?.length){pencilStrokes.push(pencilLive);pencilRevision++;}
  pencilLive=null;
  if(type==='pointercancel'||type==='lostpointercapture'){cancelPencilPause();updatePencilFeedback();return;}
@@ -74,14 +73,18 @@ function finishPencilShape(type){
 function assessPencilShape(showHint=false,explicit=true){
  if(guideMode!=='pencil'||finished||demoRunning||retryPending||drawing)return;
  const ink=pencilLive?.length>1?[...pencilStrokes,pencilLive]:pencilStrokes;
- const epoch=++pencilEpoch,revision=pencilRevision,letter=current,kind=letterCase,level=saved.difficulty;
+ const checkStart=Date.now();const epoch=++pencilEpoch,revision=pencilRevision,letter=current,kind=letterCase,level=saved.difficulty;
  pencilCheckedRevision=revision;pencilChecking=true;updatePencilFeedback();
  if(explicit)showPencilMessage('Looking at your letter…');
  recognizePencilInk(ink,letter,kind,level,decision=>{
   if(epoch!==pencilEpoch||revision!==pencilRevision||letter!==current||kind!==letterCase||guideMode!=='pencil'||finished||drawing)return;
   pencilChecking=false;pencilDecision=decision;pencilMatch=decision.match;
+  const checkId=learningLab.event('recognition',{revision,trigger:explicit?'check':'idle',state:decision.state,recognized:decision.recognized??null,
+    ranking:decision.ranked??null,shape:Math.round(pencilMatch.score*100),coverage:Math.round(pencilMatch.coverage*100),
+    precision:Math.round(pencilMatch.precision*100),parts:pencilMatch.parts?.map(p=>Math.round(p*100))??[],
+    durationMs:Math.max(0,Date.now()-checkStart),strokes:ink.length});
   if(attempt){attempt.shapeMatch=Math.round(pencilMatch.score*100);attempt.shapeCoverage=Math.round(pencilMatch.coverage*100);attempt.shapePrecision=Math.round(pencilMatch.precision*100);attempt.version=4;attempt.recognition=decision.state;attempt.recognized=decision.recognized;}
-  if(typeof notePencilCheck==='function')notePencilCheck(decision,ink,revision);
+  if(typeof notePencilCheck==='function')notePencilCheck(decision,ink,revision,checkId);
   updatePencilFeedback();
   notePencilDifficulty(decision,revision);if(retryPending)return;
   if(explicit&&['different','uncertain'].includes(decision.state)&&shapeLength(ink)>Math.max(35,paths.reduce((n,p)=>n+p.getTotalLength(),0)*.65)){queuePencilRestart();return;}

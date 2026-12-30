@@ -9,10 +9,10 @@ function pencilPlacement(ink,template){
  const above=pts.filter(p=>p.y<upper[1]-tolerance).length,below=pts.filter(p=>p.y>lower[1]+tolerance).length;
  return {band:Math.round(100*(pts.length-above-below)/pts.length),above:Math.round(100*above/pts.length),below:Math.round(100*below/pts.length),top:upper[0],bottom:lower[0]};
 }
-function notePencilCheck(decision,ink,revision){
+function notePencilCheck(decision,ink,revision,checkId){
  if(!attempt)return;
  const checks=attempt.checks||(attempt.checks=[]);if(checks.at(-1)?.revision===revision)return;
- learningLab.sample(ink,practiceKey(),decision);
+ learningLab.sample(ink,practiceKey(),decision,{revision,checkId});
  const placement=pencilPlacement(ink,samples),check={number:(attempt.checkCount||0)+1,revision,shape:Math.round(decision.match.score*100),state:decision.state,ranking:decision.ranked??null,placement};
  attempt.checkCount=check.number;checks.push(check);attempt.checks=checks.slice(-8);attempt.placement=placement;
  const old=attempt.bestCheck;

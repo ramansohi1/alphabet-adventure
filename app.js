@@ -43,6 +43,7 @@ function say(text, after, failed){
    const recoverable=['voice-unavailable','language-unavailable','synthesis-unavailable','synthesis-failed','network','audio-busy'].includes(e?.error);
    if(voice&&recoverable){unavailableVoices.add(voiceKey(voice));fillVoices();}
    if(recoverable&&!retried){window.speechSynthesis.cancel();speakAttempt(true);return;}
+   learningLab.event('speech_status',{action:'speech-failed',reason:recoverable?'unavailable':e?.error==='not-allowed'?'permission':'other'});
    if(e?.error==='not-allowed')$('voice-note').textContent='Tap Hear voice or a letter picture to enable speech on this browser.';
    if(failed)failed();
   };
@@ -72,10 +73,10 @@ let alphabetPage=0;
 function updateAlphabet(page=Math.floor(Object.keys(LETTERS).indexOf(current)/6)){alphabetPage=page; $('alphabet').replaceChildren();for(const l of Object.keys(LETTERS)){const b=document.createElement('button');const glyph=document.createElement('span');glyph.textContent=letterCase==='upper'?l:l.toLowerCase();const picture=document.createElement('span');picture.className='letter-picture';setPicture(picture,LETTERS[l]);picture.setAttribute('aria-hidden','true');b.append(glyph,picture);b.className=(l===current?'active ':'')+(saved.completed.includes(`${letterCase}:${l}`)?'done':'');b.setAttribute('aria-label',`${letterCase==='upper'?'Uppercase':'Lowercase'} ${l}${saved.completed.includes(`${letterCase}:${l}`)?', completed':''}`);b.setAttribute('aria-pressed',String(l===current));b.onclick=()=>{if(trayMoved)return;if(typeof stopTargetPractice==='function')stopTargetPractice();unlockAudio();adventure=null;refreshAdventure();randomMode=false;updateRandomUI();current=l;render();describe();};$('alphabet').append(b);}
 $('letters-prev').disabled=page===0;$('letters-next').disabled=page===4;$('letters-page').textContent=Array.from({length:5},(_,i)=>i===page?'●':'○').join(' ');const count=new Set(saved.completed).size;$('sticker-count').textContent=count;const mastered=new Set(saved.completed.filter(x=>x.startsWith(letterCase+':'))).size;$('mastered').textContent=`${mastered} of 26 letters`;$('garden').value=mastered;revealCurrentLetter();}
 function updateSteps(){ $('steps').replaceChildren();paths.forEach((_,i)=>{const s=document.createElement('span');s.textContent=i<stroke?'✓':i+1;s.className=i<stroke?'complete':i===stroke?'current':'';$('steps').append(s);});$('steps').setAttribute('aria-label',`${Math.min(stroke,paths.length)} of ${paths.length} strokes completed`);}
-function render(){syncPencilAttempts();if(typeof syncPracticePlan==='function')syncPracticePlan();clearWatchGuide();resetPictureGame();$('help').disabled=false;$('touch-feedback').setAttribute('visibility','hidden');clearPencilRetries();endAttempt();resetPencilShape();resetLearningView();cancelVoices();updateScene();$('screen-effects').replaceChildren();stopDemo();clearTimeout(celebrationTimer);clearTouchCandidates();activePointer=null;drawing=false;lastPoint=null;stroke=0;progress=0;movementCredit=0;strokeTravel=0;finished=false;$('celebrate').hidden=true;$('next').textContent='Next adventure →';$('particles').replaceChildren();$('letter-paths').replaceChildren();$('direction').replaceChildren();$('start-marker').replaceChildren();paths=[];samples=[];inks=[];pencilPath=null;document.body.classList.toggle('hint-active',false);
+function render(){learningLab.endGesture('page-change');syncPencilAttempts();if(typeof syncPracticePlan==='function')syncPracticePlan();clearWatchGuide();resetPictureGame();$('help').disabled=false;$('touch-feedback').setAttribute('visibility','hidden');clearPencilRetries();endAttempt();resetPencilShape();resetLearningView();cancelVoices();updateScene();$('screen-effects').replaceChildren();stopDemo();clearTimeout(celebrationTimer);clearTouchCandidates();activePointer=null;drawing=false;lastPoint=null;stroke=0;progress=0;movementCredit=0;strokeTravel=0;finished=false;$('celebrate').hidden=true;$('next').textContent='Next adventure →';$('particles').replaceChildren();$('letter-paths').replaceChildren();$('direction').replaceChildren();$('start-marker').replaceChildren();paths=[];samples=[];inks=[];pencilPath=null;document.body.classList.toggle('hint-active',false);
  const data=LETTERS[current];const letter=letterCase==='upper'?current:current.toLowerCase();$('letter-title').textContent=letter;$('word-title').textContent=`is for ${data.word}`;setPicture($('word-emoji'),data);$('friend').textContent=data.friend;$('friend-heading').textContent='Hi, little explorer!';$('friend-saying').textContent='Every letter starts with one little line. You’ve got this!';$('instruction').textContent=letterCase==='upper'?'Start near the sky. Finish on the grass.':'Small letters sit on grass; tall letters reach sky.';$('hint').textContent='Touch the dot and follow the trail';$('stroke-label').textContent='One little stroke at a time';$('board').setAttribute('aria-label',`Trace ${letterCase==='upper'?'uppercase':'lowercase'} ${current}. Start at the numbered dot and follow the arrows.`);
  for(const d of data[letterCase]){const group=svg('g',{},$('letter-paths'));const path=svg('path',{d,class:'track'},group);svg('path',{d,class:'centerline'},group);const length=path.getTotalLength();const ink=svg('path',{d,class:'ink','stroke-dasharray':`${length} ${length}`,'stroke-dashoffset':length,visibility:'hidden'},group);const n=Math.max(1,Math.ceil(length/3));samples.push(Array.from({length:n+1},(_,i)=>{const p=path.getPointAtLength(length*i/n);return {x:p.x,y:p.y};}));paths.push(path);inks.push(ink);}
- updateStarRewards();updateExamples();updateSteps();updateAlphabet();markStart();updatePencilFeedback();$('upper').classList.toggle('selected',letterCase==='upper');$('lower').classList.toggle('selected',letterCase==='lower');$('upper').setAttribute('aria-pressed',String(letterCase==='upper'));$('lower').setAttribute('aria-pressed',String(letterCase==='lower'));}
+ updateStarRewards();updateExamples();updateSteps();updateAlphabet();markStart();updatePencilFeedback();$('upper').classList.toggle('selected',letterCase==='upper');$('lower').classList.toggle('selected',letterCase==='lower');$('upper').setAttribute('aria-pressed',String(letterCase==='upper'));$('lower').setAttribute('aria-pressed',String(letterCase==='lower'));learningLab.page(practiceKey(),guideMode);}
 function markStart(){ lineCue();$('start-marker').replaceChildren();$('direction').replaceChildren();paths.forEach((p,i)=>p.classList.toggle('active-track',i===stroke));if(stroke>=paths.length)return;const points=samples[stroke];const p=points[progress];const g=$('start-marker');svg('circle',{cx:p.x,cy:p.y,r:31,class:'marker-pulse'},g);svg('circle',{cx:p.x,cy:p.y,r:19,class:'marker-dot'},g);const t=svg('text',{x:p.x,y:p.y,class:'marker-number'},g);t.textContent=stroke+1;
  const len=paths[stroke].getTotalLength();if(len>60){const along=Math.min(len-10,(progress/(points.length-1))*len+55);const p1=paths[stroke].getPointAtLength(along),p2=paths[stroke].getPointAtLength(Math.max(0,along-8));const a=Math.atan2(p1.y-p2.y,p1.x-p2.x);const x1=p1.x-19*Math.cos(a-.65),y1=p1.y-19*Math.sin(a-.65),x2=p1.x-19*Math.cos(a+.65),y2=p1.y-19*Math.sin(a+.65);svg('path',{d:`M${x1} ${y1} L${p1.x} ${p1.y} L${x2} ${y2}`,class:'arrow'},$('direction'));}}
 function tolerance(){return saved.difficulty==='gentle'?44:30;}
@@ -99,7 +100,7 @@ const board=$('board');
 const nativeTouch='ontouchstart' in window||!!window.navigator?.maxTouchPoints;
 const touchCandidates=new Map();
 function clearTouchCandidates(){touchCandidates.clear();}
-function fingerEvent(t,type){return {type,pointerId:-(t.identifier+1),clientX:t.clientX,clientY:t.clientY,button:0,preventDefault(){}};}
+function fingerEvent(t,type){return {type,pointerType:'touch',pointerId:-(t.identifier+1),clientX:t.clientX,clientY:t.clientY,button:0,preventDefault(){}};}
 function fingerPoint(t){return {x:t.clientX,y:t.clientY};}
 function boardAvailable(){return started&&!finished&&!demoRunning&&!retryPending&&!(guideMode==='pencil'&&pencilLocked)&&!document.querySelector?.('dialog[open]');}
 
@@ -107,7 +108,7 @@ for(const host of [board,$('drawing-area')]){
  for(const eventName of ['contextmenu','selectstart','dragstart'])host.addEventListener(eventName,e=>e.preventDefault());
 }
 
-function beginStroke(e){if(!boardAvailable()||activePointer!==null||e.button>0)return;e.preventDefault();unlockAudio();const p=coords(e);if(!p)return;if(guideMode!=='pencil')beginObservation();movementCredit=0;startPencilTry(p);activePointer=e.pointerId;if(e.pointerId>=0){try{board.setPointerCapture(e.pointerId);}catch{}}if(guideMode!=='pencil'&&Math.min(...samples[stroke].map(q=>distance(p,q)))>tolerance()+12){drawing=false;observeError('starts');offerHelp();giveHint('Find the glowing dot to begin.');return;}pauseObservation();pencilPath=null;if(guideMode==='pencil'){document.body.classList.toggle('hint-active',false);beginPencilShape(p);pencilPoint(p);}drawing=true;touchFeedback(p);cancelVoices();document.body.classList.toggle('is-tracing',true);lastPoint=p;if(guideMode==='pencil')return;$('hint').textContent='Lovely and slow. Follow the trail.';$('instruction').textContent=`Follow the trail · stroke ${stroke+1} of ${paths.length}`;advance(p);}
+function beginStroke(e){if(e.button>0)return;if(!boardAvailable()||activePointer!==null){learningLab.event('input_blocked',{reason:activePointer!==null?'active-contact':finished?'finished':demoRunning?'watch':retryPending?'transition':'unavailable'});return;}e.preventDefault();unlockAudio();const p=coords(e);if(!p)return;learningLab.startGesture(p,e.pointerType,touchCandidates.size||1);if(guideMode!=='pencil')beginObservation();movementCredit=0;startPencilTry(p);activePointer=e.pointerId;if(e.pointerId>=0){try{board.setPointerCapture(e.pointerId);}catch{}}if(guideMode!=='pencil'&&Math.min(...samples[stroke].map(q=>distance(p,q)))>tolerance()+12){drawing=false;learningLab.event('input_blocked',{reason:'outside-guide'});observeError('starts');offerHelp();giveHint('Find the glowing dot to begin.');return;}pauseObservation();pencilPath=null;if(guideMode==='pencil'){document.body.classList.toggle('hint-active',false);beginPencilShape(p);pencilPoint(p);}drawing=true;touchFeedback(p);cancelVoices();document.body.classList.toggle('is-tracing',true);lastPoint=p;if(guideMode==='pencil')return;$('hint').textContent='Lovely and slow. Follow the trail.';$('instruction').textContent=`Follow the trail · stroke ${stroke+1} of ${paths.length}`;advance(p);}
 board.addEventListener('pointerdown',e=>{if(nativeTouch&&e.pointerType==='touch')return;beginStroke(e);});
 // Process every delivered sample, including batches from tablet browsers.
 // A stray jump is ignored, but does not lock the rest of the gesture.
@@ -130,18 +131,20 @@ function moveStroke(e){
  if(guideMode!=='pencil'){
   for(const sample of [...(e.getCoalescedEvents?.()||[]),e]){
    if(!drawing||finished)break;
-   const p=coords(sample);if(p)traceTouchPoint(p);
+   const p=coords(sample);if(p){learningLab.pointGesture(p);traceTouchPoint(p);}
   }
   return;
  }
  const p=coords(e);if(!p)return;const previous=lastPoint;touchFeedback(p);
  if(pencilTravel(p))return;
- for(const sample of e.getCoalescedEvents?.()||[]){const q=coords(sample);if(q){recordPencilShape(q);pencilPoint(q);}}
- recordPencilShape(p);pencilPoint(p);
+ for(const sample of e.getCoalescedEvents?.()||[]){const q=coords(sample);if(q){learningLab.pointGesture(q);recordPencilShape(q);pencilPoint(q);}}
+ learningLab.pointGesture(p);recordPencilShape(p);pencilPoint(p);
  if(previous&&distance(p,previous)>.01)observeTouch(p);lastPoint=p;
 }
 board.addEventListener('pointermove',e=>{if(nativeTouch&&e.pointerType==='touch')return;moveStroke(e);});
-function release(e){if(e.pointerId!==activePointer)return;if(guideMode!=='pencil'&&e.type==='pointerup'&&drawing&&!finished){const p=coords(e);if(p)traceTouchPoint(p);}if(guideMode==='pencil'&&e.type==='pointerup'&&pencilLive&&drawing){const p=coords(e);if(p&&lastPoint&&distance(p,lastPoint)<=100){recordPencilShape(p);pencilPoint(p);}}$('touch-feedback').setAttribute('visibility','hidden');if(guideMode==='pencil')finishPencilShape(e.type);finishPencilTry(e.type);pauseObservation();pencilPath=null;activePointer=null;drawing=false;lastPoint=null;document.body.classList.toggle('is-tracing',false);if(retryPending)return;if(!finished&&!demoRunning){if(guideMode==='pencil'){if(e.type==='pointerup')advancePencilCoaching(!window.wordWriting?.active());updatePencilFeedback();schedulePencilPause();return;}markStart();$('instruction').textContent=progress?'Keep going from the glowing dot':`Start at the glowing dot · stroke ${stroke+1}`;}}
+function release(e){if(e.pointerId!==activePointer)return;
+ if(e.type==='pointerup'&&Number.isFinite(e.clientX)&&Number.isFinite(e.clientY)){const point=coords(e);if(point)learningLab.pointGesture(point);}
+ learningLab.endGesture(e.type==='pointercancel'?'cancel':e.type==='lostpointercapture'?'lost-capture':'up');if(guideMode!=='pencil'&&e.type==='pointerup'&&drawing&&!finished){const p=coords(e);if(p)traceTouchPoint(p);}if(guideMode==='pencil'&&e.type==='pointerup'&&pencilLive&&drawing){const p=coords(e);if(p&&lastPoint&&distance(p,lastPoint)<=100){recordPencilShape(p);pencilPoint(p);}}$('touch-feedback').setAttribute('visibility','hidden');if(guideMode==='pencil')finishPencilShape(e.type);finishPencilTry(e.type);pauseObservation();pencilPath=null;activePointer=null;drawing=false;lastPoint=null;document.body.classList.toggle('is-tracing',false);if(retryPending)return;if(!finished&&!demoRunning){if(guideMode==='pencil'){if(e.type==='pointerup')advancePencilCoaching(!window.wordWriting?.active());updatePencilFeedback();schedulePencilPause();return;}markStart();$('instruction').textContent=progress?'Keep going from the glowing dot':`Start at the glowing dot · stroke ${stroke+1}`;}}
 for(const type of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(type,e=>{if(nativeTouch&&e.pointerType==='touch')return;release(e);});
 // A resting finger is not ink. The first contact that actually moves owns
 // the stroke until it lifts. Never join coordinates from different fingers.
@@ -150,10 +153,11 @@ board.addEventListener('touchstart',e=>{
  const changed=Array.from(e.changedTouches||[]);
  if(changed.length&&changed.every(t=>t.touchType==='stylus'))return;
  e.preventDefault();
- if(!boardAvailable()||!changed.length)return;
+ if(!changed.length)return;
+ if(!boardAvailable()){learningLab.event('input_blocked',{reason:finished?'finished':demoRunning?'watch':retryPending?'transition':pencilLocked?'locked':'unavailable'});return;}
  const multi=e.touches.length>1;
- if(multi){for(const c of touchCandidates.values())c.multi=true;learningLab.event('touch',{skill:practiceKey(),action:'overlap',contacts:e.touches.length});}
- for(const t of changed)if(t.touchType!=='stylus')touchCandidates.set(t.identifier,{start:t,point:fingerPoint(t),multi,at:Date.now()});
+ if(multi){learningLab.contacts(e.touches.length);for(const c of touchCandidates.values())c.multi=true;learningLab.event('touch',{skill:practiceKey(),action:'overlap',contacts:e.touches.length});}
+ for(const t of changed)if(t.touchType!=='stylus')touchCandidates.set(t.identifier,{start:t,point:fingerPoint(t),multi,at:Date.now(),claimed:false});
 },{passive:false});
 board.addEventListener('touchmove',e=>{
  if(!touchCandidates.size)return;
@@ -161,7 +165,7 @@ board.addEventListener('touchmove',e=>{
  for(const t of Array.from(e.changedTouches||[])){
   const c=touchCandidates.get(t.identifier);if(!c)continue;
   const move=fingerEvent(t,'pointermove');
-  if(activePointer===move.pointerId){moveStroke(move);continue;}
+  if(activePointer===move.pointerId){c.claimed=true;moveStroke(move);continue;}
   if(activePointer!==null){c.start=t;c.point=fingerPoint(t);c.multi=true;continue;}
   if(!boardAvailable()||distance(c.point,fingerPoint(t))<3)continue;
   // In trace mode only a contact near the active guide can claim the
@@ -170,7 +174,7 @@ board.addEventListener('touchmove',e=>{
    const p=coords(c.start);
    if(!p||!samples[stroke]||Math.min(...samples[stroke].map(q=>distance(p,q)))>tolerance()+12){c.start=t;c.point=fingerPoint(t);continue;}
   }
-  beginStroke(fingerEvent(c.start,'pointerdown'));moveStroke(move);
+  beginStroke(fingerEvent(c.start,'pointerdown'));c.claimed=activePointer===move.pointerId;moveStroke(move);
  }
 },{passive:false});
 function finishFinger(e){
@@ -184,7 +188,8 @@ function finishFinger(e){
   else if(type==='pointerup'&&activePointer===null&&!c.multi&&boardAvailable()&&guideMode==='pencil'&&['I','J'].includes(current)&&letterCase==='lower'&&Date.now()-c.at<300){
    // A deliberate isolated tap can be the dot of i or j.
    beginStroke(fingerEvent(c.start,'pointerdown'));release(end);
-  }
+  }else if(!c.claimed){learningLab.event('touch',{action:'ignored',reason:type==='pointercancel'?'cancel':c.multi?'overlap':'stationary',durationMs:Math.max(0,Date.now()-c.at)});}
+
  }
 }
 board.addEventListener('touchend',finishFinger,{passive:false});
@@ -194,10 +199,10 @@ $('letters-prev').onclick=()=>updateAlphabet(Math.max(0,alphabetPage-1));$('lett
 $('demo').onclick=()=>{unlockAudio();showDemo();};$('retry').onclick=()=>{unlockAudio();if(guideMode==='pencil'&&pencilStrokes.length){openNextPencilAttempt();return;}render();say(guideMode==='pencil'?'Let’s draw '+spokenLetter(current)+'.':'Let’s try again. Start at the glowing dot.');};$('again').onclick=()=>{render();describe();};$('next').onclick=nextAdventureLetter;$('reward-animal').onclick=()=>{unlockAudio();nextAdventureLetter();};
 for(const c of ['upper','lower'])$(c).onclick=()=>{adventure=null;refreshAdventure();letterCase=c;render();describe();};
 $('sound').onclick=()=>{if(demoRunning){stopDemo();markStart();schedulePencilPause();}saved.sound=!saved.sound;unlockAudio();if(!saved.sound)cancelVoices();save();soundUI();if(saved.sound)describe();};$('word-emoji').onclick=$('hear').onclick=()=>{unlockAudio();if(!saved.sound){saved.sound=true;save();soundUI();}describe();};
-function pauseForDialog(){clearTouchCandidates();pausePencilRecognition();cancelPencilPause();if(activePointer!==null&&activePointer>=0){try{board.releasePointerCapture?.(activePointer);}catch{}}if(guideMode==='pencil'&&pencilLive){finishPencilShape('pointerup');pencilTry=null;cancelPencilPause();}$('touch-feedback').setAttribute('visibility','hidden');pauseObservation();document.body.classList.toggle('is-tracing',false);cancelVoices();stopDemo();activePointer=null;drawing=false;lastPoint=null;$('start-marker').setAttribute('visibility','visible');if('speechSynthesis'in window)window.speechSynthesis.cancel();}
+function pauseForDialog(){learningLab.endGesture(document.hidden?'background':'dialog');clearTouchCandidates();pausePencilRecognition();cancelPencilPause();if(activePointer!==null&&activePointer>=0){try{board.releasePointerCapture?.(activePointer);}catch{}}if(guideMode==='pencil'&&pencilLive){finishPencilShape('pointerup');pencilTry=null;cancelPencilPause();}$('touch-feedback').setAttribute('visibility','hidden');pauseObservation();document.body.classList.toggle('is-tracing',false);cancelVoices();stopDemo();activePointer=null;drawing=false;lastPoint=null;$('start-marker').setAttribute('visibility','visible');if('speechSynthesis'in window)window.speechSynthesis.cancel();}
 $('stickers').onclick=()=>{pauseForDialog();$('sticker-grid').replaceChildren();for(const [letter,d]of Object.entries(LETTERS)){const unlocked=saved.completed.some(x=>x.endsWith(':'+letter));const el=document.createElement('div');el.className='sticker'+(unlocked?'':' locked');const icon=document.createElement('span');icon.textContent=unlocked?letter:'☆';const caption=document.createElement('b');const cases=[saved.completed.includes('upper:'+letter)?letter:'',saved.completed.includes('lower:'+letter)?letter.toLowerCase():''].filter(Boolean).join(' · ');caption.textContent=unlocked?cases:letter;el.setAttribute('aria-label',unlocked?`${letter}, sticker earned for ${cases}`:`${letter}, not yet earned`);el.append(icon,caption);$('sticker-grid').append(el);}$('sticker-dialog').showModal();};
 function openParentMode(){
- const settings=$('settings-dialog');if(settings.open)return;
+ const settings=$('settings-dialog');if(settings.open)return;learningLab.event('navigation',{action:'parent-open'});
  window.wordWriting?.pauseForParent?.();
  pauseForDialog();learningLab.panel();showLearningSummary();showProgress();
  $('practice-appearance').value=guideMode;
@@ -206,7 +211,7 @@ function openParentMode(){
  fillVoices();$('difficulty').value=saved.difficulty;$('animations').checked=saved.animations;save();settings.showModal();
 }
 $('parent').onclick=$('lesson-parent').onclick=$('words-parent').onclick=openParentMode;
-$('settings-dialog').addEventListener('close',()=>window.wordWriting?.resumeFromParent?.());
+$('settings-dialog').addEventListener('close',()=>{learningLab.event('navigation',{action:'parent-close'});window.wordWriting?.resumeFromParent?.();});
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>{$(b.dataset.close).close();schedulePencilPause();};
 $('difficulty').onchange=e=>{saved.difficulty=e.target.value;save();};$('animations').onchange=e=>{saved.animations=e.target.checked;document.body.classList.toggle('no-motion',!saved.animations);save();};
 $('reset').onclick=()=>{if(confirm('Reset all earned stickers on this device? This cannot be undone.')){saved.completed=[];practice={};attempt=null;observations=[];persistObservations();try{learnerStore.setItem(PRACTICE_KEY,'{}');}catch{}save();render();$('settings-dialog').close();}};
@@ -240,9 +245,9 @@ for(const name of ['touchstart','touchmove','gesturestart','gesturechange','gest
 }
 for(const name of ['contextmenu','selectstart','dragstart'])document.addEventListener(name,e=>{if(childPlayTarget(e.target))e.preventDefault();},{capture:true});
 // Do not let a second finger activate a letter/settings button during a stroke.
-document.addEventListener('pointerdown',e=>{if(childPlayTarget(e.target)&&!e.target?.closest?.('#board,#parent,#lesson-parent,#words-parent')&&(e.isPrimary===false||(activePointer!==null&&e.pointerId!==activePointer))){e.preventDefault();e.stopImmediatePropagation();}},{capture:true});
+document.addEventListener('pointerdown',e=>{if(childPlayTarget(e.target)&&!e.target?.closest?.('#board,#parent,#lesson-parent,#words-parent')&&(e.isPrimary===false||(activePointer!==null&&e.pointerId!==activePointer))){learningLab.event('blocked_control',{reason:'overlapping-pointer'});e.preventDefault();e.stopImmediatePropagation();}},{capture:true});
 
-document.addEventListener('click',e=>{if(childPlayTarget(e.target)&&!e.target?.closest?.('#parent,#lesson-parent,#words-parent')&&Date.now()<multiTouchUntil){e.preventDefault();e.stopImmediatePropagation();}},{capture:true});
+document.addEventListener('click',e=>{if(childPlayTarget(e.target)&&!e.target?.closest?.('#parent,#lesson-parent,#words-parent')&&Date.now()<multiTouchUntil){learningLab.event('blocked_control',{reason:'gesture-cooldown'});e.preventDefault();e.stopImmediatePropagation();}},{capture:true});
 
 for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener('close',()=>schedulePencilPause());
 
